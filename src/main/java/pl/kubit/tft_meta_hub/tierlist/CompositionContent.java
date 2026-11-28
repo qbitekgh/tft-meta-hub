@@ -8,10 +8,11 @@ import java.util.List;
 /**
  * Everything a composition consists of, with champions and items already loaded from the database.
  * Passed to {@link TierList} when a composition is added or changed; the entity validates it.
+ * The place inside the tier is not part of it: the tier list decides it (new compositions go to the end of the tier,
+ * the admin reorders them by dragging).
  */
 public record CompositionContent(String name,
 								 Tier tier,
-								 int position,
 								 PlayStyle playStyle,
 								 Difficulty difficulty,
 								 String tips,
@@ -20,7 +21,7 @@ public record CompositionContent(String name,
 	/**
 	 * @param cover true for the one unit whose portrait is the big picture of the composition card
 	 */
-	public record UnitContent(Champion champion, boolean carry, int starLevel, List<Item> items,
+	public record UnitContent(Champion champion, int starLevel, List<Item> items,
 							  BoardPosition position, boolean cover) {
 	}
 }

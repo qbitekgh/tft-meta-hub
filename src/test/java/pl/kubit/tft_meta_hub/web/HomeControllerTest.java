@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.BDDMockito.given;
@@ -51,12 +52,12 @@ class HomeControllerTest {
 	@Test
 	void shouldShowTierRowsAndCompositionCards_whenListIsPublished() throws Exception {
 		ItemView guinsoo = new ItemView(20L, "Guinsoo's Rageblade", "https://cdn.test/guinsoo.png");
-		UnitView carry = new UnitView(10L, "Xayah", "https://cdn.test/xayah.png", 1, true, 3, List.of(guinsoo), 3, 0, false);
-		UnitView tank = new UnitView(11L, "Ornn", "https://cdn.test/ornn.png", 4, false, 2,
+		UnitView xayah = new UnitView(10L, "Xayah", "https://cdn.test/xayah.png", 1, 3, List.of(guinsoo), 3, 0, false);
+		UnitView tank = new UnitView(11L, "Ornn", "https://cdn.test/ornn.png", 4, 2,
 				List.of(new ItemView(21L, "Warmog's Armor", "https://cdn.test/warmog.png")), 0, 3, true);
 		Map<Tier, List<CompositionView>> byTier = new EnumMap<>(Tier.class);
 		byTier.put(Tier.S, List.of(new CompositionView(7L, "Fae Xayah", Tier.S, 1, PlayStyle.REROLL_1_COST,
-				Difficulty.EASY, null, List.of(carry, tank))));
+				Difficulty.EASY, null, List.of(xayah, tank))));
 		byTier.put(Tier.SITUATIONAL, List.of(new CompositionView(8L, "Inferno Flex", Tier.SITUATIONAL, 1, PlayStyle.FLEX,
 				Difficulty.HARD, null, List.of(tank))));
 		given(publicTierListService.findPublished()).willReturn(Optional.of(new PublishedTierList(
@@ -71,11 +72,16 @@ class HomeControllerTest {
 				// the card opens in place; Ornn is the chosen picture of the composition
 				.andExpect(content().string(containsString("<details class=\"comp-card\"")))
 				.andExpect(content().string(containsString("id=\"comp-7\"")))
-				.andExpect(content().string(containsString("comp-card__cover unit--cost-4")))
+				// closed: only the main unit; open: the main unit on its own next to the board
+				.andExpect(content().string(containsString("comp-card__cover unit-hex unit-hex--cost-4")))
+				.andExpect(content().string(containsString("Playstyle: 1-cost reroll (Easy)")))
 				.andExpect(content().string(containsString("class=\"hex-board\"")))
 				.andExpect(content().string(containsString("hex hex--unit hex--cost-1")))
 				.andExpect(content().string(not(containsString("/comps/"))))
-				.andExpect(content().string(containsString("unit unit--small unit--cost-1 unit--carry")))
+				// only the 3-star Xayah is marked with stars
+				.andExpect(content().string(containsString("aria-label=\"3 stars\"")))
+				// Ornn (2 stars) gets no marker, so the only star marker on the page is Xayah's
+				.andExpect(result -> assertThat(result.getResponse().getContentAsString()).containsOnlyOnce("hex__stars"))
 				.andExpect(content().string(containsString("src=\"https://cdn.test/guinsoo.png\"")))
 				// the opened build lists the items of every unit, also the tank's
 				.andExpect(content().string(containsString("warmog.png")))

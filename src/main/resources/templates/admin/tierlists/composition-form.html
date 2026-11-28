@@ -27,11 +27,8 @@
                     <option th:each="tier : ${tiers}" th:value="${tier}" th:text="${tier.label}">S</option>
                 </select>
                 <p th:if="${#fields.hasErrors('tier')}" th:errors="*{tier}" class="field-error"></p>
-            </div>
-            <div>
-                <label for="position">Position in tier</label>
-                <input id="position" type="number" th:field="*{position}" min="1" max="99" required>
-                <p th:if="${#fields.hasErrors('position')}" th:errors="*{position}" class="field-error"></p>
+                <p class="muted form-hint">A new composition goes to the end of its tier. Change the order by dragging
+                    it on the tier list page.</p>
             </div>
             <div>
                 <label for="playStyle">Play style</label>
@@ -122,7 +119,7 @@
 
             <ul hidden data-initial-units>
                 <li th:each="unit : *{selectedUnits()}"
-                    th:attr="data-champion-id=${unit.championId},data-row=${unit.boardRow},data-column=${unit.boardColumn},data-stars=${unit.starLevel},data-carry=${unit.carry},data-cover=${unit.cover},data-items=${#strings.listJoin(unit.selectedItemIds(), ',')}"></li>
+                    th:attr="data-champion-id=${unit.championId},data-row=${unit.boardRow},data-column=${unit.boardColumn},data-stars=${unit.starLevel},data-cover=${unit.cover},data-items=${#strings.listJoin(unit.selectedItemIds(), ',')}"></li>
             </ul>
             <div data-unit-fields></div>
             <p th:if="${#fields.hasErrors('units*')}" class="field-error">Check the star levels and positions of the units.</p>

@@ -1,6 +1,8 @@
 package pl.kubit.tft_meta_hub.tierlist;
 
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 import pl.kubit.tft_meta_hub.gamedata.Champion;
 import pl.kubit.tft_meta_hub.gamedata.Item;
 
@@ -80,7 +82,7 @@ class TierListTest {
 		tierList.publish(CREATED_AT);
 		tierList.archive(CREATED_AT);
 
-		assertThatThrownBy(() -> tierList.addComposition(composition("Comp", Tier.S, 1), LATER))
+		assertThatThrownBy(() -> tierList.addComposition(composition("Comp", Tier.S), LATER))
 				.isInstanceOf(TierListRuleException.class)
 				.hasMessageContaining("archived");
 		assertThatThrownBy(() -> tierList.updateDetails("New title", "18.2", LATER))
@@ -94,7 +96,7 @@ class TierListTest {
 		TierList tierList = draft();
 		Item guinsoo = item("Guinsoo's Rageblade");
 
-		tierList.addComposition(composition("Fae Xayah", Tier.A, 1,
+		tierList.addComposition(composition("Fae Xayah", Tier.A,
 				List.of(unit(champion("Xayah", 1), guinsoo, guinsoo), unit(champion("Ornn", 1)))), LATER);
 
 		Composition added = tierList.getCompositions().getFirst();
@@ -108,14 +110,14 @@ class TierListTest {
 
 	@Test
 	void shouldRejectComposition_whenItHasNoUnits() {
-		assertThatThrownBy(() -> draft().addComposition(composition("Empty", Tier.S, 1, List.of()), LATER))
+		assertThatThrownBy(() -> draft().addComposition(composition("Empty", Tier.S, List.of()), LATER))
 				.isInstanceOf(TierListRuleException.class)
 				.hasMessage("A composition must have between 1 and 10 units, but has 0.");
 	}
 
 	@Test
 	void shouldRejectComposition_whenItHasMoreThanTenUnits() {
-		assertThatThrownBy(() -> draft().addComposition(composition("Too big", Tier.S, 1, units(11)), LATER))
+		assertThatThrownBy(() -> draft().addComposition(composition("Too big", Tier.S, units(11)), LATER))
 				.isInstanceOf(TierListRuleException.class)
 				.hasMessage("A composition must have between 1 and 10 units, but has 11.");
 	}
@@ -124,7 +126,7 @@ class TierListTest {
 	void shouldAcceptComposition_whenItHasExactlyTenUnits() {
 		TierList tierList = draft();
 
-		tierList.addComposition(composition("Level 10", Tier.S, 1, units(10)), LATER);
+		tierList.addComposition(composition("Level 10", Tier.S, units(10)), LATER);
 
 		assertThat(tierList.getCompositions().getFirst().getUnits()).hasSize(10);
 	}
@@ -132,7 +134,7 @@ class TierListTest {
 	@Test
 	void shouldRejectComposition_whenUnitHoldsMoreThanThreeItems() {
 		Item item = item("Infinity Edge");
-		CompositionContent content = composition("Comp", Tier.S, 1, List.of(unit(champion("Xayah", 1), item, item, item, item)));
+		CompositionContent content = composition("Comp", Tier.S, List.of(unit(champion("Xayah", 1), item, item, item, item)));
 
 		assertThatThrownBy(() -> draft().addComposition(content, LATER))
 				.isInstanceOf(TierListRuleException.class)
@@ -141,8 +143,8 @@ class TierListTest {
 
 	@Test
 	void shouldRejectComposition_whenStarLevelIsOutOfRange() {
-		CompositionContent content = composition("Comp", Tier.S, 1,
-				List.of(new CompositionContent.UnitContent(champion("Xayah", 1), true, 4, List.of(), null, false)));
+		CompositionContent content = composition("Comp", Tier.S,
+				List.of(new CompositionContent.UnitContent(champion("Xayah", 1), 4, List.of(), null, false)));
 
 		assertThatThrownBy(() -> draft().addComposition(content, LATER))
 				.isInstanceOf(TierListRuleException.class)
@@ -154,34 +156,122 @@ class TierListTest {
 		Champion oldChampion = champion("Briar", 1, 17);
 		Item oldItem = item("Old Item", 17);
 
-		assertThatThrownBy(() -> draft().addComposition(composition("Comp", Tier.S, 1, List.of(unit(oldChampion))), LATER))
+		assertThatThrownBy(() -> draft().addComposition(composition("Comp", Tier.S, List.of(unit(oldChampion))), LATER))
 				.isInstanceOf(TierListRuleException.class)
 				.hasMessage("Briar does not belong to set 18.");
 		assertThatThrownBy(() -> draft().addComposition(
-				composition("Comp", Tier.S, 1, List.of(unit(champion("Xayah", 1), oldItem))), LATER))
+				composition("Comp", Tier.S, List.of(unit(champion("Xayah", 1), oldItem))), LATER))
 				.isInstanceOf(TierListRuleException.class)
 				.hasMessage("Old Item does not belong to set 18.");
 	}
 
 	@Test
-	void shouldReturnCompositionsByTierThenPosition_whenAddedInRandomOrder() {
+	void shouldPutNewCompositionAtEndOfItsTier_whenAdded() {
 		TierList tierList = draft();
-		tierList.addComposition(composition("B1", Tier.B, 1), LATER);
-		tierList.addComposition(composition("S2", Tier.S, 2), LATER);
-		tierList.addComposition(composition("Situational", Tier.SITUATIONAL, 1), LATER);
-		tierList.addComposition(composition("S1", Tier.S, 1), LATER);
+		tierList.addComposition(composition("B1", Tier.B), LATER);
+		tierList.addComposition(composition("S1", Tier.S), LATER);
+		tierList.addComposition(composition("Situational", Tier.SITUATIONAL), LATER);
+		tierList.addComposition(composition("S2", Tier.S), LATER);
 
 		assertThat(tierList.getCompositions())
-				.extracting(Composition::getName)
-				.containsExactly("S1", "S2", "B1", "Situational");
+				.extracting(Composition::getName, Composition::getTier, Composition::getPosition)
+				.containsExactly(tuple("S1", Tier.S, 1), tuple("S2", Tier.S, 2), tuple("B1", Tier.B, 1),
+						tuple("Situational", Tier.SITUATIONAL, 1));
+	}
+
+	@Test
+	void shouldReorderTier_whenCompositionIsMovedInsideIt() {
+		TierList tierList = tierWithThree();
+
+		tierList.moveComposition(idOf(tierList, "S3"), Tier.S, 1, LATER);
+
+		assertThat(namesAndPositions(tierList)).containsExactly(
+				tuple("S3", Tier.S, 1), tuple("S1", Tier.S, 2), tuple("S2", Tier.S, 3));
+		assertThat(tierList.getUpdatedAt()).isEqualTo(LATER);
+	}
+
+	@Test
+	void shouldCloseGapInOldTier_whenCompositionIsMovedToAnotherTier() {
+		TierList tierList = tierWithThree();
+		tierList.addComposition(composition("A1", Tier.A), CREATED_AT);
+
+		tierList.moveComposition(idOf(tierList, "S1"), Tier.A, 99, LATER);
+
+		assertThat(namesAndPositions(tierList)).containsExactly(
+				tuple("S2", Tier.S, 1), tuple("S3", Tier.S, 2), tuple("A1", Tier.A, 1), tuple("S1", Tier.A, 2));
+	}
+
+	@Test
+	void shouldMoveToEndOfNewTier_whenTierIsChangedInForm() {
+		TierList tierList = tierWithThree();
+		tierList.addComposition(composition("A1", Tier.A), CREATED_AT);
+
+		tierList.updateComposition(idOf(tierList, "S2"), composition("S2", Tier.A), LATER);
+
+		assertThat(namesAndPositions(tierList)).containsExactly(
+				tuple("S1", Tier.S, 1), tuple("S3", Tier.S, 2), tuple("A1", Tier.A, 1), tuple("S2", Tier.A, 2));
+	}
+
+	@Test
+	void shouldKeepPlace_whenCompositionIsEditedWithoutChangingTier() {
+		TierList tierList = tierWithThree();
+
+		tierList.updateComposition(idOf(tierList, "S2"), composition("S2 renamed", Tier.S), LATER);
+
+		assertThat(namesAndPositions(tierList)).containsExactly(
+				tuple("S1", Tier.S, 1), tuple("S2 renamed", Tier.S, 2), tuple("S3", Tier.S, 3));
+	}
+
+	@Test
+	void shouldRenumberTier_whenCompositionIsRemoved() {
+		TierList tierList = tierWithThree();
+
+		tierList.removeComposition(idOf(tierList, "S1"), LATER);
+
+		assertThat(namesAndPositions(tierList)).containsExactly(tuple("S2", Tier.S, 1), tuple("S3", Tier.S, 2));
+	}
+
+	@Test
+	void shouldRejectMove_whenPositionIsNotPositive() {
+		TierList tierList = tierWithThree();
+
+		assertThatThrownBy(() -> tierList.moveComposition(idOf(tierList, "S1"), Tier.S, 0, LATER))
+				.isInstanceOf(TierListRuleException.class);
+	}
+
+	/** S1, S2, S3 in tier S; ids are set the way the database would set them. */
+	private static TierList tierWithThree() {
+		TierList tierList = draft();
+		tierList.addComposition(composition("S1", Tier.S), CREATED_AT);
+		tierList.addComposition(composition("S2", Tier.S), CREATED_AT);
+		tierList.addComposition(composition("S3", Tier.S), CREATED_AT);
+		long id = 1;
+		for (Composition composition : tierList.getCompositions()) {
+			ReflectionTestUtils.setField(composition, "id", id++);
+		}
+		return tierList;
+	}
+
+	private static long idOf(TierList tierList, String name) {
+		return tierList.getCompositions().stream()
+				.filter(composition -> composition.getName().equals(name))
+				.findFirst()
+				.orElseThrow()
+				.getId();
+	}
+
+	private static List<Tuple> namesAndPositions(TierList tierList) {
+		return tierList.getCompositions().stream()
+				.map(composition -> tuple(composition.getName(), composition.getTier(), composition.getPosition()))
+				.toList();
 	}
 
 	@Test
 	void shouldCopyAllCompositionsIntoNewDraft_whenCopiedToNewPatch() {
 		TierList original = draft();
 		Item guinsoo = item("Guinsoo's Rageblade");
-		original.addComposition(composition("Fae Xayah", Tier.A, 1, List.of(unit(champion("Xayah", 1), guinsoo))), CREATED_AT);
-		original.addComposition(composition("Ornn Tank", Tier.S, 1), CREATED_AT);
+		original.addComposition(composition("Fae Xayah", Tier.A, List.of(unit(champion("Xayah", 1), guinsoo))), CREATED_AT);
+		original.addComposition(composition("Ornn Tank", Tier.S), CREATED_AT);
 		original.publish(CREATED_AT);
 
 		TierList copy = original.copyAsDraft("Patch 18.2 tier list", "18.2", LATER);

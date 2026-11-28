@@ -40,54 +40,64 @@
         This tier list is archived and read-only. Use "Copy to new patch" to reuse it.
     </p>
 
+    <!--/*
+        Tier list as players see it. Compositions can be dragged to another place or tier (tier-board.js fills the
+        hidden move form and sends it; the page reloads with the new order). Clicking the picture of a composition
+        opens its menu (a <details> element, no JavaScript needed).
+    */-->
     <section class="card">
         <div class="card__header">
             <h2>Compositions</h2>
             <a th:if="${tierList.editable}" th:href="@{/admin/tierlists/{id}/compositions/new(id=${tierList.id})}" class="button">Add composition</a>
         </div>
-        <p th:if="${#lists.isEmpty(tierList.compositions)}" class="muted">No compositions yet.</p>
-        <table th:unless="${#lists.isEmpty(tierList.compositions)}" class="table">
-            <thead>
-            <tr>
-                <th>Tier</th>
-                <th>#</th>
-                <th>Name</th>
-                <th>Style</th>
-                <th>Difficulty</th>
-                <th>Final board</th>
-                <th th:if="${tierList.editable}"></th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="composition : ${tierList.compositions}">
-                <td><span th:text="${composition.tier.label}" th:class="|tier-badge tier-badge--${#strings.toLowerCase(composition.tier)}|">S</span></td>
-                <td th:text="${composition.position}">1</td>
-                <td th:text="${composition.name}">Name</td>
-                <td th:text="${composition.playStyle.label}">Fast 8</td>
-                <td th:text="${composition.difficulty.label}">Medium</td>
-                <td>
-                    <ul class="unit-list">
-                        <li th:each="unit : ${composition.units}" th:classappend="${unit.carry} ? 'unit-list__item--carry'">
-                            <span th:text="${unit.championName}">Ahri</span>
-                            <span class="muted" th:text="${unit.starLevel} + '★'">2★</span>
-                            <span th:if="${!#lists.isEmpty(unit.items)}" class="muted"
-                                  th:text="'(' + ${#strings.listJoin(unit.items.![name], ', ')} + ')'">(Items)</span>
-                        </li>
-                    </ul>
-                </td>
-                <td th:if="${tierList.editable}" class="actions">
-                    <a th:href="@{/admin/tierlists/{id}/compositions/{cid}/edit(id=${tierList.id},cid=${composition.id})}">Edit</a>
-                    <form th:action="@{/admin/tierlists/{id}/compositions/{cid}/delete(id=${tierList.id},cid=${composition.id})}"
-                          method="post" onsubmit="return confirm('Remove this composition?');">
-                        <button type="submit" class="link-button link-button--danger">Remove</button>
-                    </form>
-                </td>
-            </tr>
-            </tbody>
-        </table>
+        <p th:if="${tierList.editable}" class="muted">Drag a composition to change its tier or its place in the tier.
+            Click its picture to edit or remove it.</p>
+
+        <div class="tier-board" th:attr="data-tier-board=${tierList.editable}">
+            <section th:each="tier : ${tiers}" class="tier-row tier-board__row" th:attr="data-tier=${tier.name()},aria-label=|${tier.label} tier|">
+                <div th:class="|tier-row__label tier-badge--${#strings.toLowerCase(tier)}|" th:text="${tier.label}">S</div>
+                <ol class="tier-board__comps" data-drop-zone>
+                    <li th:each="composition : ${tierList.compositionsIn(tier)}" class="tier-board__comp"
+                        th:with="cover=${composition.coverUnit()}"
+                        th:attr="draggable=${tierList.editable},data-composition-id=${composition.id}">
+                        <details class="comp-menu">
+                            <summary class="comp-menu__toggle" th:title="|${composition.name}: edit or remove|">
+                                <span th:if="${cover != null}" th:class="|unit-hex unit-hex--small unit-hex--cost-${cover.cost}|">
+                                    <span class="unit-hex__inner">
+                                        <span class="unit-hex__fallback" th:text="${#strings.substring(cover.championName, 0, 1)}">A</span>
+                                        <img th:if="${cover.championIconUrl}" th:src="${cover.championIconUrl}"
+                                             th:alt="${cover.championName}" draggable="false" loading="lazy" onerror="this.remove()">
+                                    </span>
+                                </span>
+                            </summary>
+                            <div class="comp-menu__panel">
+                                <strong th:text="${composition.name}">Composition</strong>
+                                <span class="muted" th:text="|${composition.playStyle.label} · ${composition.difficulty.label}|">Fast 8 · Hard</span>
+                                <th:block th:if="${tierList.editable}">
+                                    <a th:href="@{/admin/tierlists/{id}/compositions/{cid}/edit(id=${tierList.id},cid=${composition.id})}">Edit</a>
+                                    <form th:action="@{/admin/tierlists/{id}/compositions/{cid}/delete(id=${tierList.id},cid=${composition.id})}"
+                                          method="post" onsubmit="return confirm('Remove this composition?');">
+                                        <button type="submit" class="link-button link-button--danger">Remove</button>
+                                    </form>
+                                </th:block>
+                            </div>
+                        </details>
+                        <span class="tier-board__name" th:text="${composition.name}">Composition</span>
+                    </li>
+                </ol>
+            </section>
+        </div>
+
+        <form th:if="${tierList.editable}" th:action="@{/admin/tierlists/{id}/compositions/move(id=${tierList.id})}"
+              method="post" data-move-form hidden>
+            <input type="hidden" name="compositionId">
+            <input type="hidden" name="tier">
+            <input type="hidden" name="position">
+        </form>
     </section>
 </main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
+<script th:if="${tierList.editable}" th:src="@{/js/tier-board.js}" defer></script>
 </body>
 </html>

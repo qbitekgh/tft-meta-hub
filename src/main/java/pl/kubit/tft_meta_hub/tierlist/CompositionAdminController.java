@@ -10,10 +10,11 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import pl.kubit.tft_meta_hub.tierlist.TierListDetails.CompositionView;
 
-/** Admin pages for adding, editing and removing compositions of a tier list. */
+/** Admin pages for adding, editing, moving and removing compositions of a tier list. */
 @Controller
 @RequestMapping("/admin/tierlists/{tierListId}/compositions")
 @RequiredArgsConstructor
@@ -76,6 +77,21 @@ class CompositionAdminController {
 			bindingResult.reject("composition.rule", e.getMessage());
 			return showForm(model, tierListId, compositionId);
 		}
+	}
+
+	/** Target of the drag and drop view: the page sends a hidden form with the new tier and position. */
+	@PostMapping("/move")
+	String move(@PathVariable long tierListId,
+				@RequestParam long compositionId,
+				@RequestParam Tier tier,
+				@RequestParam int position,
+				RedirectAttributes redirectAttributes) {
+		try {
+			tierListService.moveComposition(tierListId, compositionId, tier, position);
+		} catch (TierListRuleException e) {
+			redirectAttributes.addFlashAttribute(TierListAdminController.ERROR_MESSAGE, e.getMessage());
+		}
+		return redirectToTierList(tierListId);
 	}
 
 	@PostMapping("/{compositionId}/delete")

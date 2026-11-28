@@ -19,12 +19,13 @@ It is a server-side rendered Spring Boot application, built as a portfolio proje
 
 - **Game data import** – champions, traits and items of a set from [Community Dragon](https://communitydragon.org),
   idempotent (importing again updates existing records).
-- **Tier lists** (admin panel) – compositions in tiers S / A / B / C / Situational with units, star levels, carries,
-  items, play style, difficulty and tips; "copy to new patch"; only one tier list is published at a time.
+- **Tier lists** (admin panel) – compositions in tiers S / A / B / C / Situational with units, star levels, items,
+  play style, difficulty and tips; "copy to new patch"; only one tier list is published at a time.
   Compositions are built in a **board editor**: champions and items are dragged onto a 4 × 7 hex board like in the
-  game, and one chosen champion becomes the picture of the composition.
-- **Public tier list** – a card per composition with its picture and units; clicking it opens the build in place:
-  the board with positions, items of every unit and tips.
+  game, and one chosen champion becomes the picture of the composition. On the tier list page compositions are
+  **dragged** to another tier or place; clicking a composition opens its edit / remove menu.
+- **Public tier list** – a card per composition showing its main champion; clicking it opens the build in place:
+  the main champion on its own, the board with positions (3-star units marked), items of every unit and tips.
 - **Match collector** – reads the Challenger and Grandmaster ladders, downloads new ranked matches of the current set
   in the background ("Collect now" button or an optional schedule) and deletes matches older than 14 days.
 - **Explorer** – filters combined with AND (unit with star and item ranges, item on a unit, item anywhere, trait with
@@ -39,7 +40,8 @@ It is a server-side rendered Spring Boot application, built as a portfolio proje
 Java 21, Spring Boot 4 (Web MVC, Security, Data JPA, JDBC, Validation), Thymeleaf, PostgreSQL, Flyway, Lombok,
 `RestClient` + Jackson, JUnit 5, AssertJ, Mockito, `MockRestServiceServer`, Testcontainers, Docker Compose,
 GitHub Actions. The frontend is plain HTML and CSS with small vanilla JavaScript files (explorer table search,
-board editor with HTML5 drag and drop).
+board editor and tier list ordering with HTML5 drag and drop). Every drag ends in an ordinary form POST, so the
+server checks all rules again.
 
 ## Architecture
 
@@ -67,7 +69,8 @@ Browser ──> Controllers (thin) ──> Services ──> JPA repositories (ti
 - **Controllers stay thin; services return records.** Pages are rendered with Thymeleaf, but no service returns
   anything web-specific. A REST API with an Angular frontend could reuse the same services unchanged.
 - **Rich domain model where there is behaviour.** For example, publishing a tier list archives the previously
-  published one, and the composition checks its own rules (1–10 units, at most 3 items per unit, one unit per hex,
+  published one, the tier list keeps the places inside every tier numbered 1, 2, 3, … when compositions are added,
+  moved or removed, and the composition checks its own rules (1–10 units, at most 3 items per unit, one unit per hex,
   exactly one picture). A hex is a value object (`BoardPosition`, a JPA `@Embeddable` record).
 - **The database guards the board too.** "One unit per hex" is also a `UNIQUE` constraint, declared
   `DEFERRABLE INITIALLY DEFERRED`: when a composition is saved, Hibernate inserts the new units before it deletes

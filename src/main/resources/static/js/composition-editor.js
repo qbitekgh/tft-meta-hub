@@ -35,7 +35,7 @@
         items[tile.dataset.itemId] = tile.dataset;
     });
 
-    // { championId, row, column, stars, carry, cover, items: [itemId, ...] }
+    // { championId, row, column, stars, cover, items: [itemId, ...] }
     var units = [];
     var selected = null; // index of the unit that clicked items go to
 
@@ -45,7 +45,6 @@
             row: parseInt(li.dataset.row, 10),
             column: parseInt(li.dataset.column, 10),
             stars: parseInt(li.dataset.stars, 10) || 2,
-            carry: li.dataset.carry === 'true',
             cover: li.dataset.cover === 'true',
             items: li.dataset.items ? li.dataset.items.split(',') : []
         });
@@ -71,7 +70,7 @@
         } else if (units.length >= MAX_UNITS) {
             return showMessage('A composition has at most ' + MAX_UNITS + ' units.');
         } else {
-            units.push({championId: championId, row: row, column: column, stars: 2, carry: false, cover: false, items: []});
+            units.push({championId: championId, row: row, column: column, stars: 2, cover: false, items: []});
             selected = units.length - 1;
         }
         render();
@@ -157,7 +156,10 @@
                 inner.appendChild(icon(champion.icon, champion.name));
             }
             hex.appendChild(inner);
-            hex.appendChild(element('span', 'hex__stars', '★'.repeat(unit.stars)));
+            // 2 stars is the normal goal, so only 3-star units are marked
+            if (unit.stars === 3) {
+                hex.appendChild(element('span', 'hex__stars three-stars', '★★★'));
+            }
             if (unit.items.length > 0) {
                 var itemsBox = element('span', 'hex__items');
                 unit.items.forEach(function (itemId) {
@@ -206,10 +208,6 @@
             });
             li.appendChild(stars);
 
-            li.appendChild(checkbox('Carry', unit.carry, 'checkbox', function (checked) {
-                unit.carry = checked;
-                render();
-            }));
             li.appendChild(checkbox('Picture', unit.cover, 'radio', function () {
                 units.forEach(function (other) { other.cover = false; });
                 unit.cover = true;
@@ -265,7 +263,6 @@
             hidden(prefix + 'boardRow', unit.row);
             hidden(prefix + 'boardColumn', unit.column);
             hidden(prefix + 'starLevel', unit.stars);
-            hidden(prefix + 'carry', unit.carry);
             hidden(prefix + 'cover', unit.cover);
             unit.items.forEach(function (itemId, slot) {
                 hidden(prefix + 'itemIds[' + slot + ']', itemId);

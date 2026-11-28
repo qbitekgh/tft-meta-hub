@@ -72,9 +72,9 @@ class PublicTierListServiceTest {
 	private static TierList publishedTierList() {
 		Champion xayah = withId(champion("Xayah", 1), 10L);
 		TierList tierList = withId(draft(), 1L);
-		tierList.addComposition(composition("Ornn Tank", Tier.S, 2, List.of(unit(xayah))), LATER);
-		tierList.addComposition(composition("Bench comp", Tier.B, 1, List.of(unit(xayah))), LATER);
-		tierList.addComposition(composition("Fae Xayah", Tier.S, 1, List.of(unit(xayah))), LATER);
+		tierList.addComposition(composition("Bench comp", Tier.B, List.of(unit(xayah))), LATER);
+		tierList.addComposition(composition("Fae Xayah", Tier.S, List.of(unit(xayah))), LATER);
+		tierList.addComposition(composition("Ornn Tank", Tier.S, List.of(unit(xayah))), LATER);
 		for (Composition composition : tierList.getCompositions()) {
 			long id = switch (composition.getName()) {
 				case "Fae Xayah" -> 101L;

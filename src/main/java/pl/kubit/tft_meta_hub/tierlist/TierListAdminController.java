@@ -51,6 +51,7 @@ class TierListAdminController {
 	@GetMapping("/{id}")
 	String details(@PathVariable long id, Model model) {
 		model.addAttribute("tierList", tierListService.getDetails(id));
+		model.addAttribute("tiers", Tier.values());
 		return "admin/tierlists/details";
 	}
 

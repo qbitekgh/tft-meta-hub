@@ -69,15 +69,15 @@ class TierListServiceIntegrationTest {
 		long tierListId = service.createDraft(new TierListForm("Patch 18.1", "18.1", 18));
 
 		service.addComposition(tierListId, form("Fae Xayah", Tier.S,
-				row(xayah.getId(), true, 3, guinsoo.getId(), emblem.getId(), guinsoo.getId()),
-				row(ornn.getId(), false, 2)));
+				row(xayah.getId(), 3, guinsoo.getId(), emblem.getId(), guinsoo.getId()),
+				row(ornn.getId(), 2)));
 		flushAndClear();
 
 		CompositionView composition = service.getDetails(tierListId).compositions().getFirst();
 		assertThat(composition.name()).isEqualTo("Fae Xayah");
 		assertThat(composition.units())
-				.extracting(UnitView::championName, UnitView::carry, UnitView::starLevel)
-				.containsExactly(tuple("Xayah", true, 3), tuple("Ornn", false, 2));
+				.extracting(UnitView::championName, UnitView::starLevel, UnitView::cover)
+				.containsExactly(tuple("Xayah", 3, true), tuple("Ornn", 2, false));
 		assertThat(composition.units().getFirst().items())
 				.extracting(ItemView::name)
 				.containsExactly("Guinsoo's Rageblade", "Fae Emblem", "Guinsoo's Rageblade");
@@ -86,12 +86,12 @@ class TierListServiceIntegrationTest {
 	@Test
 	void shouldReplaceUnits_whenCompositionIsUpdated() {
 		long tierListId = service.createDraft(new TierListForm("Patch 18.1", "18.1", 18));
-		service.addComposition(tierListId, form("Draft comp", Tier.B, row(xayah.getId(), false, 2), row(ornn.getId(), false, 2)));
+		service.addComposition(tierListId, form("Draft comp", Tier.B, row(xayah.getId(), 2), row(ornn.getId(), 2)));
 		flushAndClear();
 		long compositionId = service.getDetails(tierListId).compositions().getFirst().id();
 
 		// Ornn moves to the hex Xayah stood on: Hibernate inserts the new unit before it deletes the old one
-		service.updateComposition(tierListId, compositionId, form("Final comp", Tier.A, row(ornn.getId(), true, 3, emblem.getId())));
+		service.updateComposition(tierListId, compositionId, form("Final comp", Tier.A, row(ornn.getId(), 3, emblem.getId())));
 		flushAndClear();
 		// the "one unit per hex" constraint is deferred to commit; checking it now must pass
 		entityManager.createNativeQuery("SET CONSTRAINTS ALL IMMEDIATE").executeUpdate();
@@ -106,7 +106,7 @@ class TierListServiceIntegrationTest {
 	@Test
 	void shouldDeleteCompositionWithUnits_whenCompositionIsRemoved() {
 		long tierListId = service.createDraft(new TierListForm("Patch 18.1", "18.1", 18));
-		service.addComposition(tierListId, form("Comp", Tier.S, row(xayah.getId(), false, 2, guinsoo.getId())));
+		service.addComposition(tierListId, form("Comp", Tier.S, row(xayah.getId(), 2, guinsoo.getId())));
 		flushAndClear();
 		long compositionId = service.getDetails(tierListId).compositions().getFirst().id();
 
@@ -146,7 +146,7 @@ class TierListServiceIntegrationTest {
 	@Test
 	void shouldCopyCompositionsToNewDraft_whenCopiedToNewPatch() {
 		long originalId = service.createDraft(new TierListForm("Patch 18.1", "18.1", 18));
-		service.addComposition(originalId, form("Fae Xayah", Tier.S, row(xayah.getId(), true, 2, guinsoo.getId())));
+		service.addComposition(originalId, form("Fae Xayah", Tier.S, row(xayah.getId(), 2, guinsoo.getId())));
 		service.publish(originalId);
 		flushAndClear();
 
@@ -166,7 +166,7 @@ class TierListServiceIntegrationTest {
 	@Test
 	void shouldDeleteDraftWithCompositions_whenDraftIsDeleted() {
 		long tierListId = service.createDraft(new TierListForm("Patch 18.1", "18.1", 18));
-		service.addComposition(tierListId, form("Comp", Tier.S, row(xayah.getId(), false, 2, guinsoo.getId())));
+		service.addComposition(tierListId, form("Comp", Tier.S, row(xayah.getId(), 2, guinsoo.getId())));
 		flushAndClear();
 
 		service.delete(tierListId);
@@ -178,9 +178,26 @@ class TierListServiceIntegrationTest {
 	}
 
 	@Test
+	void shouldStoreNewOrder_whenCompositionIsMovedToAnotherTier() {
+		long tierListId = service.createDraft(new TierListForm("Patch 18.1", "18.1", 18));
+		service.addComposition(tierListId, form("First", Tier.S, row(xayah.getId(), 2)));
+		service.addComposition(tierListId, form("Second", Tier.S, row(xayah.getId(), 2)));
+		service.addComposition(tierListId, form("Third", Tier.S, row(xayah.getId(), 2)));
+		flushAndClear();
+		long firstId = service.getDetails(tierListId).compositions().getFirst().id();
+
+		service.moveComposition(tierListId, firstId, Tier.A, 1);
+		flushAndClear();
+
+		assertThat(service.getDetails(tierListId).compositions())
+				.extracting(CompositionView::name, CompositionView::tier, CompositionView::position)
+				.containsExactly(tuple("Second", Tier.S, 1), tuple("Third", Tier.S, 2), tuple("First", Tier.A, 1));
+	}
+
+	@Test
 	void shouldRejectTwoUnitsOnOneHex_whenDatabaseChecksBoardConstraint() {
 		long tierListId = service.createDraft(new TierListForm("Patch 18.1", "18.1", 18));
-		service.addComposition(tierListId, form("Comp", Tier.S, row(xayah.getId(), false, 2), row(ornn.getId(), false, 2)));
+		service.addComposition(tierListId, form("Comp", Tier.S, row(xayah.getId(), 2), row(ornn.getId(), 2)));
 		flushAndClear();
 
 		// bypasses the domain model on purpose: the database is the last line of defence
@@ -207,10 +224,9 @@ class TierListServiceIntegrationTest {
 		return form;
 	}
 
-	private static UnitForm row(Long championId, boolean carry, int stars, Long... itemIds) {
+	private static UnitForm row(Long championId, int stars, Long... itemIds) {
 		UnitForm row = new UnitForm();
 		row.setChampionId(championId);
-		row.setCarry(carry);
 		row.setStarLevel(stars);
 		row.setItemIds(new ArrayList<>(Arrays.asList(itemIds)));
 		return row;

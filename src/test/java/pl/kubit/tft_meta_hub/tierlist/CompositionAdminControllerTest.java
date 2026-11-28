@@ -34,6 +34,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -77,13 +78,11 @@ class CompositionAdminControllerTest {
 		mockMvc.perform(post("/admin/tierlists/5/compositions").with(csrf())
 						.param("name", "Fae Xayah")
 						.param("tier", "S")
-						.param("position", "1")
 						.param("playStyle", "REROLL_1_COST")
 						.param("difficulty", "EASY")
 						.param("tips", "Roll at level 5.")
 						.param("units[0].championId", "10")
 						.param("units[0].starLevel", "3")
-						.param("units[0].carry", "true")
 						.param("units[0].cover", "true")
 						.param("units[0].boardRow", "3")
 						.param("units[0].boardColumn", "6")
@@ -101,7 +100,6 @@ class CompositionAdminControllerTest {
 		assertThat(form.selectedUnits()).hasSize(1);
 		UnitForm unit = form.selectedUnits().getFirst();
 		assertThat(unit.getChampionId()).isEqualTo(10L);
-		assertThat(unit.isCarry()).isTrue();
 		assertThat(unit.isCover()).isTrue();
 		assertThat(unit.getStarLevel()).isEqualTo(3);
 		assertThat(unit.getBoardRow()).isEqualTo(3);
@@ -113,7 +111,6 @@ class CompositionAdminControllerTest {
 	void shouldRerenderFormWithErrors_whenRequiredFieldsAreMissing() throws Exception {
 		mockMvc.perform(post("/admin/tierlists/5/compositions").with(csrf())
 						.param("name", "")
-						.param("position", "1")
 						.param("units[0].championId", "10")
 						.param("units[0].starLevel", "2")
 						.param("units[0].boardRow", "1")
@@ -135,7 +132,6 @@ class CompositionAdminControllerTest {
 		mockMvc.perform(post("/admin/tierlists/5/compositions").with(csrf())
 						.param("name", "Empty")
 						.param("tier", "A")
-						.param("position", "2")
 						.param("playStyle", "FLEX")
 						.param("difficulty", "HARD"))
 				.andExpect(status().isOk())
@@ -144,9 +140,34 @@ class CompositionAdminControllerTest {
 	}
 
 	@Test
+	void shouldMoveCompositionAndReturnToTierList_whenDroppedInOtherTier() throws Exception {
+		mockMvc.perform(post("/admin/tierlists/5/compositions/move").with(csrf())
+						.param("compositionId", "7")
+						.param("tier", "A")
+						.param("position", "2"))
+				.andExpect(redirectedUrl("/admin/tierlists/5"));
+
+		then(tierListService).should().moveComposition(5L, 7L, Tier.A, 2);
+	}
+
+	@Test
+	void shouldShowError_whenMoveIsRejected() throws Exception {
+		willThrow(new TierListRuleException("An archived tier list cannot be changed. Copy it to a new patch instead."))
+				.given(tierListService).moveComposition(5L, 7L, Tier.S, 1);
+
+		mockMvc.perform(post("/admin/tierlists/5/compositions/move").with(csrf())
+						.param("compositionId", "7")
+						.param("tier", "S")
+						.param("position", "1"))
+				.andExpect(redirectedUrl("/admin/tierlists/5"))
+				.andExpect(flash().attribute(TierListAdminController.ERROR_MESSAGE,
+						"An archived tier list cannot be changed. Copy it to a new patch instead."));
+	}
+
+	@Test
 	void shouldPrefillForm_whenEditingExistingComposition() throws Exception {
 		var guinsoo = new TierListDetails.ItemView(20L, "Guinsoo's Rageblade", null);
-		var xayah = new TierListDetails.UnitView(10L, "Xayah", null, 1, true, 3, List.of(guinsoo), 2, 5, true);
+		var xayah = new TierListDetails.UnitView(10L, "Xayah", null, 1, 3, List.of(guinsoo), 2, 5, true);
 		var composition = new TierListDetails.CompositionView(1L, "Fae Xayah", Tier.S, 1, PlayStyle.REROLL_1_COST,
 				Difficulty.EASY, "Tips", List.of(xayah));
 		given(tierListService.getDetails(5L)).willReturn(new TierListDetails(5L, "Patch 18.1", "18.1", 18,
@@ -156,6 +177,6 @@ class CompositionAdminControllerTest {
 				.andExpect(status().isOk())
 				.andExpect(content().string(containsString("value=\"Fae Xayah\"")))
 				.andExpect(content().string(containsString("data-champion-id=\"10\" data-row=\"2\" data-column=\"5\" "
-						+ "data-stars=\"3\" data-carry=\"true\" data-cover=\"true\" data-items=\"20\"")));
+						+ "data-stars=\"3\" data-cover=\"true\" data-items=\"20\"")));
 	}
 }

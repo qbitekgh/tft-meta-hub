@@ -141,22 +141,21 @@ class TierListServiceTest {
 		form.setTier(Tier.S);
 		form.setPlayStyle(PlayStyle.REROLL_1_COST);
 		form.setDifficulty(Difficulty.EASY);
-		form.getUnits().add(row(10L, true, 3, 0, 20L, null, 20L));
+		form.getUnits().add(row(10L, 3, 0, 20L, null, 20L));
 		form.getUnits().add(new UnitForm());
-		form.getUnits().add(row(11L, false, 2, 1));
+		form.getUnits().add(row(11L, 2, 1));
 
 		service.addComposition(1L, form);
 
 		Composition composition = tierList.getCompositions().getFirst();
 		assertThat(composition.getPlayStyle()).isEqualTo(PlayStyle.REROLL_1_COST);
 		assertThat(composition.getUnits()).hasSize(2);
-		CompositionUnit carry = composition.getUnits().getFirst();
-		assertThat(carry.getChampion()).isSameAs(xayah);
-		assertThat(carry.isCarry()).isTrue();
-		assertThat(carry.getStarLevel()).isEqualTo(3);
-		assertThat(carry.getItems()).containsExactly(guinsoo, guinsoo);
-		assertThat(carry.getPosition()).isEqualTo(new BoardPosition(3, 0));
-		assertThat(carry.isCover()).isTrue();
+		CompositionUnit xayahUnit = composition.getUnits().getFirst();
+		assertThat(xayahUnit.getChampion()).isSameAs(xayah);
+		assertThat(xayahUnit.getStarLevel()).isEqualTo(3);
+		assertThat(xayahUnit.getItems()).containsExactly(guinsoo, guinsoo);
+		assertThat(xayahUnit.getPosition()).isEqualTo(new BoardPosition(3, 0));
+		assertThat(xayahUnit.isCover()).isTrue();
 		assertThat(composition.getUnits().get(1).getChampion()).isSameAs(ornn);
 	}
 
@@ -171,7 +170,7 @@ class TierListServiceTest {
 		form.setTier(Tier.S);
 		form.setPlayStyle(PlayStyle.FLEX);
 		form.setDifficulty(Difficulty.HARD);
-		form.getUnits().add(row(404L, false, 2, 0));
+		form.getUnits().add(row(404L, 2, 0));
 
 		assertThatThrownBy(() -> service.addComposition(1L, form))
 				.isInstanceOf(TierListRuleException.class)
@@ -180,10 +179,9 @@ class TierListServiceTest {
 	}
 
 	/** A unit on the back line; the unit in column 0 is the picture of the composition. */
-	private static UnitForm row(Long championId, boolean carry, int stars, int column, Long... itemIds) {
+	private static UnitForm row(Long championId, int stars, int column, Long... itemIds) {
 		UnitForm row = new UnitForm();
 		row.setChampionId(championId);
-		row.setCarry(carry);
 		row.setStarLevel(stars);
 		row.setBoardRow(3);
 		row.setBoardColumn(column);

@@ -99,14 +99,14 @@ class CompositionBoardTest {
 	}
 
 	private static UnitContent unit(Champion champion, BoardPosition position, boolean cover) {
-		return new UnitContent(champion, false, 2, List.of(), position, cover);
+		return new UnitContent(champion, 2, List.of(), position, cover);
 	}
 
 	private static CompositionContent content(UnitContent... units) {
-		return new CompositionContent("Comp", Tier.S, 1, PlayStyle.FAST_9, Difficulty.EASY, null, List.of(units));
+		return new CompositionContent("Comp", Tier.S, PlayStyle.FAST_9, Difficulty.EASY, null, List.of(units));
 	}
 
 	private static UnitView unitView(String name, int row, int column, boolean cover) {
-		return new UnitView(1L, name, null, 1, false, 2, List.of(), row, column, cover);
+		return new UnitView(1L, name, null, 1, 2, List.of(), row, column, cover);
 	}
 }

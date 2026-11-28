@@ -20,7 +20,8 @@
                     <img th:if="${hex.unit.championIconUrl}" th:src="${hex.unit.championIconUrl}"
                          th:alt="${hex.unit.championName}" loading="lazy" onerror="this.remove()">
                 </div>
-                <span class="hex__stars" th:text="${#strings.repeat('★', hex.unit.starLevel)}">★★</span>
+                <!-- 2 stars is the normal goal, so only 3-star units are marked -->
+                <span th:if="${hex.unit.starLevel == 3}" class="hex__stars three-stars" aria-label="3 stars">★★★</span>
                 <span th:unless="${#lists.isEmpty(hex.unit.items)}" class="hex__items">
                     <span th:each="item : ${hex.unit.items}" class="hex__item" th:title="${item.name}">
                         <img th:if="${item.iconUrl}" th:src="${item.iconUrl}" th:alt="${item.name}"

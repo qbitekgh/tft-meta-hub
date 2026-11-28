@@ -114,6 +114,10 @@ public class TierListService {
 		getTierList(tierListId).updateComposition(compositionId, toContent(form), now());
 	}
 
+	public void moveComposition(long tierListId, long compositionId, Tier tier, int position) {
+		getTierList(tierListId).moveComposition(compositionId, tier, position, now());
+	}
+
 	public void deleteComposition(long tierListId, long compositionId) {
 		getTierList(tierListId).removeComposition(compositionId, now());
 	}
@@ -132,14 +136,13 @@ public class TierListService {
 					Champion champion = champions.get(unit.getChampionId());
 					return new UnitContent(
 							champion,
-							unit.isCarry(),
 							unit.getStarLevel(),
 							unit.selectedItemIds().stream().map(items::get).toList(),
 							BoardPosition.of(unit.getBoardRow(), unit.getBoardColumn(), champion.getName()),
 							unit.isCover());
 				})
 				.toList();
-		return new CompositionContent(form.getName(), form.getTier(), form.getPosition(), form.getPlayStyle(),
+		return new CompositionContent(form.getName(), form.getTier(), form.getPlayStyle(),
 				form.getDifficulty(), form.getTips(), units);
 	}
 

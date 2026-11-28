@@ -75,18 +75,18 @@ public class Composition {
 	@OrderBy("slot")
 	private List<CompositionUnit> units = new ArrayList<>();
 
-	static Composition create(TierList tierList, CompositionContent content) {
+	static Composition create(TierList tierList, CompositionContent content, int position) {
 		Composition composition = new Composition();
 		composition.tierList = tierList;
 		composition.update(content);
+		composition.placeAt(content.tier(), position);
 		return composition;
 	}
 
+	/** Changes everything except the place in the tier list (tier and position), which {@link TierList} manages. */
 	void update(CompositionContent content) {
 		validate(content, tierList.getSetNumber());
 		this.name = content.name().strip();
-		this.tier = content.tier();
-		this.position = content.position();
 		this.playStyle = content.playStyle();
 		this.difficulty = content.difficulty();
 		this.tips = content.tips() == null || content.tips().isBlank() ? null : content.tips().strip();
@@ -96,11 +96,20 @@ public class Composition {
 		}
 	}
 
+	/** Puts the composition at a place of a tier; only {@link TierList} calls it, keeping positions 1, 2, 3, ... */
+	void placeAt(Tier newTier, int newPosition) {
+		if (newTier == null || newPosition < 1) {
+			throw new TierListRuleException("A composition needs a tier and a position of 1 or higher.");
+		}
+		this.tier = newTier;
+		this.position = newPosition;
+	}
+
 	CompositionContent toContent() {
 		List<UnitContent> unitContents = units.stream()
 				.map(CompositionUnit::toContent)
 				.toList();
-		return new CompositionContent(name, tier, position, playStyle, difficulty, tips, unitContents);
+		return new CompositionContent(name, tier, playStyle, difficulty, tips, unitContents);
 	}
 
 	public List<CompositionUnit> getUnits() {
@@ -113,9 +122,6 @@ public class Composition {
 		}
 		if (content.tier() == null || content.playStyle() == null || content.difficulty() == null) {
 			throw new TierListRuleException("Tier, play style and difficulty are required.");
-		}
-		if (content.position() < 1) {
-			throw new TierListRuleException("Position in tier must be 1 or higher.");
 		}
 		if (content.tips() != null && content.tips().length() > MAX_TIPS_LENGTH) {
 			throw new TierListRuleException("Tips must have at most " + MAX_TIPS_LENGTH + " characters.");

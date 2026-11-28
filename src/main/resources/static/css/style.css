@@ -375,31 +375,6 @@ textarea:focus {
     letter-spacing: 0.03em;
 }
 
-.unit-table select {
-    width: 100%;
-    min-width: 9rem;
-}
-
-.unit-table__carry {
-    text-align: center;
-}
-
-.unit-list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    font-size: 0.9rem;
-}
-
-.unit-list__item--carry {
-    font-weight: 600;
-}
-
-.unit-list__item--carry::before {
-    content: "★ ";
-    color: var(--accent);
-}
-
 /* Badges */
 
 .badge {
@@ -513,20 +488,39 @@ textarea:focus {
     border-radius: var(--radius);
 }
 
-.comp-card__cover {
+/* A champion portrait in a hex framed in the colour of its cost (card picture, main unit, admin tier board) */
+
+.unit-hex {
     --cost-color: #9aa4af;
+    --size: 76px;
     position: relative;
     flex: 0 0 auto;
-    width: 76px;
-    height: 76px;
-    border: 3px solid var(--cost-color);
-    border-radius: 8px;
-    background: var(--bg);
-    overflow: hidden;
+    display: block;
+    width: var(--size);
+    height: calc(var(--size) * 1.12);
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+    background: var(--cost-color);
 }
 
-.comp-card__cover img,
-.comp-card__cover-fallback {
+.unit-hex--cost-1 { --cost-color: #9aa4af; }
+.unit-hex--cost-2 { --cost-color: #11b288; }
+.unit-hex--cost-3 { --cost-color: #207ac7; }
+.unit-hex--cost-4 { --cost-color: #c440da; }
+.unit-hex--cost-5 { --cost-color: #ffb93b; }
+
+.unit-hex--small {
+    --size: 54px;
+}
+
+.unit-hex__inner {
+    position: absolute;
+    inset: 4px;
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+    background: var(--bg);
+}
+
+.unit-hex__inner img,
+.unit-hex__fallback {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -534,13 +528,62 @@ textarea:focus {
     object-fit: cover;
 }
 
-.comp-card__cover-fallback {
+.unit-hex__fallback {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.6rem;
+    font-size: 1.4rem;
     font-weight: 700;
     color: var(--cost-color);
+}
+
+/* An open card shows the main unit in its own column, so the small picture in the header is hidden */
+.comp-card[open] .comp-card__cover {
+    display: none;
+}
+
+.comp-card__hero {
+    flex: 0 0 170px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 1rem 0.5rem;
+    border-radius: var(--radius);
+    background: linear-gradient(180deg, rgba(212, 169, 79, 0.12), transparent);
+    text-align: center;
+}
+
+.comp-card__hero-hex {
+    --size: 110px;
+}
+
+.comp-card__hero-name {
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+.comp-card__hero-style {
+    margin: 0;
+    color: var(--accent);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.comp-card__hero-items {
+    display: flex;
+    gap: 3px;
+}
+
+/* 3 stars stand out: 2 stars is the normal goal and is not marked at all */
+.three-stars {
+    color: #ffd35c;
+    font-size: 0.95rem;
+    letter-spacing: -0.05em;
+    text-shadow: 0 0 3px #000, 0 0 6px rgba(255, 196, 60, 0.8);
+    white-space: nowrap;
 }
 
 .comp-card__body {
@@ -592,15 +635,6 @@ textarea:focus {
     padding: 0.25rem 0;
 }
 
-.build-list__unit--carry .build-list__name {
-    font-weight: 700;
-}
-
-.build-list__unit--carry .build-list__name::before {
-    content: "★ ";
-    color: var(--accent);
-}
-
 .build-list__name {
     min-width: 7rem;
 }
@@ -630,13 +664,6 @@ textarea:focus {
     gap: 0.4rem;
 }
 
-.comp-card__units {
-    display: flex;
-    flex-wrap: wrap;
-    /* extra row gap leaves room for the stars above portraits when units wrap to a second line */
-    gap: 0.8rem 0.35rem;
-}
-
 .chip {
     display: inline-block;
     padding: 0.1rem 0.5rem;
@@ -650,139 +677,6 @@ textarea:focus {
 .chip--easy { color: var(--success); }
 .chip--medium { color: var(--accent); }
 .chip--hard { color: var(--error); }
-
-/* Units: portrait framed in the colour of the champion's cost */
-
-.unit {
-    --cost-color: #9aa4af;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.2rem;
-}
-
-.unit--cost-1 { --cost-color: #9aa4af; }
-.unit--cost-2 { --cost-color: #11b288; }
-.unit--cost-3 { --cost-color: #207ac7; }
-.unit--cost-4 { --cost-color: #c440da; }
-.unit--cost-5 { --cost-color: #ffb93b; }
-
-.unit__portrait {
-    position: relative;
-    width: var(--unit-size);
-    height: var(--unit-size);
-    border: 3px solid var(--cost-color);
-    border-radius: 6px;
-    background: var(--bg);
-}
-
-.unit--small { --unit-size: 44px; }
-.unit--large { --unit-size: 72px; }
-
-/* The fallback letter sits underneath the icon; a loaded icon covers it. */
-.unit__portrait img,
-.unit__fallback {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    border-radius: 4px;
-    object-fit: cover;
-}
-
-.unit__fallback {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 700;
-    color: var(--cost-color);
-}
-
-.unit__stars {
-    position: absolute;
-    top: -0.55rem;
-    left: 50%;
-    transform: translateX(-50%);
-    font-size: 0.6rem;
-    line-height: 1;
-    letter-spacing: -0.05em;
-    color: var(--accent);
-    text-shadow: 0 0 2px #000, 0 0 2px #000;
-    white-space: nowrap;
-}
-
-.unit--carry .unit__portrait {
-    box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--accent);
-}
-
-.unit__carry-badge {
-    position: absolute;
-    bottom: -0.45rem;
-    left: 50%;
-    transform: translateX(-50%);
-    padding: 0 0.25rem;
-    border-radius: 3px;
-    background: var(--accent);
-    color: #1a1406;
-    font-size: 0.55rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    line-height: 1.3;
-}
-
-.unit__items {
-    display: flex;
-    gap: 1px;
-    margin-top: 0.35rem;
-}
-
-.unit__item {
-    position: relative;
-    width: 16px;
-    height: 16px;
-}
-
-.unit--large .unit__item {
-    width: 24px;
-    height: 24px;
-}
-
-.unit__item img,
-.unit__item-fallback {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    border-radius: 2px;
-}
-
-.unit__item-fallback {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--border);
-    color: var(--text);
-    font-size: 0.6rem;
-    font-weight: 600;
-}
-
-.unit__name {
-    max-width: calc(var(--unit-size) + 1rem);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 0.7rem;
-    color: var(--text-muted);
-}
-
-.unit--small .unit__name {
-    display: none;
-}
-
-.unit--large .unit__name {
-    font-size: 0.85rem;
-    color: var(--text);
-}
 
 /* Hex board: 4 rows of 7 hexes, odd rows shifted by half a hex like in the game */
 
@@ -828,6 +722,19 @@ textarea:focus {
     background: var(--cost-color);
 }
 
+/* Empty hexes: a light outer hex with a darker inner one, so the board is visible on any background */
+.hex:not(.hex--unit) {
+    background: #3b4558;
+}
+
+.hex:not(.hex--unit)::before {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+    background: var(--bg);
+}
+
 /* The inner hex shows the portrait; the coloured outer hex around it works as the cost frame */
 .hex__inner {
     position: absolute;
@@ -855,13 +762,12 @@ textarea:focus {
 
 .hex__stars {
     position: absolute;
-    top: 9px;
+    /* low enough to fit into the pointed top of the hex */
+    top: 12px;
     left: 50%;
     transform: translateX(-50%);
-    font-size: 0.55rem;
+    font-size: 0.8rem;
     line-height: 1;
-    color: var(--accent);
-    text-shadow: 0 0 2px #000, 0 0 2px #000;
 }
 
 .hex__items {
@@ -909,6 +815,98 @@ textarea:focus {
     }
 }
 
+/* Tier board (admin): compositions in tier rows, dragged to reorder */
+
+.form-hint {
+    margin: 0;
+    font-size: 0.8rem;
+}
+
+.tier-board__comps {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.75rem;
+    min-height: 92px;
+    margin: 0;
+    padding: 0.75rem;
+    list-style: none;
+}
+
+.tier-board__comps.is-drop-end {
+    box-shadow: inset -3px 0 0 var(--accent);
+}
+
+.tier-board__comp {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    width: 84px;
+}
+
+.tier-board__comp[draggable="true"] {
+    cursor: grab;
+}
+
+.tier-board__comp.is-dragging {
+    opacity: 0.4;
+}
+
+.tier-board__comp.is-drop-before::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -0.45rem;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--accent);
+}
+
+.tier-board__name {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.75rem;
+    text-align: center;
+}
+
+.comp-menu__toggle {
+    list-style: none;
+    cursor: pointer;
+}
+
+.comp-menu__toggle::-webkit-details-marker {
+    display: none;
+}
+
+.comp-menu__panel {
+    position: absolute;
+    z-index: 10;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+    min-width: 11rem;
+    padding: 0.75rem;
+    background: var(--surface-raised);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    font-size: 0.85rem;
+}
+
+.comp-menu__panel form {
+    margin: 0;
+}
+
 /* Composition editor (admin) */
 
 .composition-editor .hex-board {
@@ -923,7 +921,7 @@ textarea:focus {
 
 .hex-board--editable .hex:not(.hex--unit):hover,
 .hex.is-drop-target {
-    background: var(--border);
+    background: var(--accent);
 }
 
 .hex--unit.is-drop-target {

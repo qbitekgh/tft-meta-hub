@@ -15,6 +15,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
@@ -67,21 +68,42 @@ public class TierList {
 		this.updatedAt = now;
 	}
 
+	/** A new composition goes to the end of its tier. */
 	public void addComposition(CompositionContent content, Instant now) {
 		requireEditable();
-		compositions.add(Composition.create(this, content));
+		compositions.add(Composition.create(this, content, compositionsIn(content.tier()).size() + 1));
 		this.updatedAt = now;
 	}
 
+	/** When the tier changes, the composition moves to the end of the new tier. */
 	public void updateComposition(long compositionId, CompositionContent content, Instant now) {
 		requireEditable();
-		findComposition(compositionId).update(content);
+		Composition composition = findComposition(compositionId);
+		composition.update(content);
+		if (composition.getTier() != content.tier()) {
+			move(composition, content.tier(), Integer.MAX_VALUE);
+		}
 		this.updatedAt = now;
 	}
 
 	public void removeComposition(long compositionId, Instant now) {
 		requireEditable();
-		compositions.remove(findComposition(compositionId));
+		Composition removed = findComposition(compositionId);
+		compositions.remove(removed);
+		renumber(removed.getTier());
+		this.updatedAt = now;
+	}
+
+	/**
+	 * Drag and drop in the admin panel: puts the composition at {@code position} (1 = first) of {@code tier}.
+	 * A position past the end means "last". Both the old and the new tier are numbered 1, 2, 3, ... again.
+	 */
+	public void moveComposition(long compositionId, Tier tier, int position, Instant now) {
+		requireEditable();
+		if (tier == null || position < 1) {
+			throw new TierListRuleException("A composition needs a tier and a position of 1 or higher.");
+		}
+		move(findComposition(compositionId), tier, position);
 		this.updatedAt = now;
 	}
 
@@ -111,7 +133,8 @@ public class TierList {
 		TierList copy = createDraft(newTitle, newPatch, setNumber, now);
 		compositions.stream()
 				.sorted(Composition.DISPLAY_ORDER)
-				.forEach(composition -> copy.compositions.add(Composition.create(copy, composition.toContent())));
+				.forEach(composition -> copy.compositions.add(
+						Composition.create(copy, composition.toContent(), composition.getPosition())));
 		return copy;
 	}
 
@@ -134,6 +157,34 @@ public class TierList {
 		if (!isEditable()) {
 			throw new TierListRuleException("An archived tier list cannot be changed. Copy it to a new patch instead.");
 		}
+	}
+
+	private void move(Composition composition, Tier tier, int position) {
+		Tier oldTier = composition.getTier();
+		List<Composition> target = new ArrayList<>(compositionsIn(tier));
+		target.remove(composition);
+		target.add(Math.min(position, target.size() + 1) - 1, composition);
+		for (int i = 0; i < target.size(); i++) {
+			target.get(i).placeAt(tier, i + 1);
+		}
+		if (oldTier != tier) {
+			renumber(oldTier);
+		}
+	}
+
+	/** Numbers the compositions of a tier 1, 2, 3, ... in their current order, so there are no gaps. */
+	private void renumber(Tier tier) {
+		List<Composition> inTier = compositionsIn(tier);
+		for (int i = 0; i < inTier.size(); i++) {
+			inTier.get(i).placeAt(tier, i + 1);
+		}
+	}
+
+	private List<Composition> compositionsIn(Tier tier) {
+		return compositions.stream()
+				.filter(composition -> composition.getTier() == tier)
+				.sorted(Comparator.comparingInt(Composition::getPosition))
+				.toList();
 	}
 
 	private Composition findComposition(long compositionId) {

@@ -90,9 +90,14 @@ class TierListAdminControllerTest {
 		mockMvc.perform(get("/admin/tierlists/5"))
 				.andExpect(status().isOk())
 				.andExpect(content().string(containsString("Fae Xayah")))
-				.andExpect(content().string(containsString("Guinsoo&#39;s Rageblade")))
 				.andExpect(content().string(containsString("Publish")))
-				.andExpect(content().string(containsString("Add composition")));
+				.andExpect(content().string(containsString("Add composition")))
+				// every tier is a drop zone, also the empty ones; the composition can be dragged and has a menu
+				.andExpect(content().string(containsString("data-tier=\"SITUATIONAL\"")))
+				.andExpect(content().string(containsString("draggable=\"true\" data-composition-id=\"1\"")))
+				.andExpect(content().string(containsString("href=\"/admin/tierlists/5/compositions/1/edit\"")))
+				.andExpect(content().string(containsString("action=\"/admin/tierlists/5/compositions/move\"")))
+				.andExpect(content().string(containsString("/js/tier-board.js")));
 	}
 
 	@Test
@@ -102,7 +107,10 @@ class TierListAdminControllerTest {
 		mockMvc.perform(get("/admin/tierlists/5"))
 				.andExpect(status().isOk())
 				.andExpect(content().string(containsString("archived and read-only")))
-				.andExpect(content().string(not(containsString("Add composition"))));
+				.andExpect(content().string(not(containsString("Add composition"))))
+				.andExpect(content().string(containsString("draggable=\"false\"")))
+				.andExpect(content().string(not(containsString("/js/tier-board.js"))))
+				.andExpect(content().string(not(containsString("/compositions/1/edit"))));
 	}
 
 	@Test
@@ -151,7 +159,7 @@ class TierListAdminControllerTest {
 
 	private static TierListDetails sampleDetails(TierListStatus status, boolean editable, boolean deletable) {
 		var guinsoo = new TierListDetails.ItemView(20L, "Guinsoo's Rageblade", null);
-		var xayah = new TierListDetails.UnitView(10L, "Xayah", null, 1, true, 3, List.of(guinsoo), 3, 0, true);
+		var xayah = new TierListDetails.UnitView(10L, "Xayah", null, 1, 3, List.of(guinsoo), 3, 0, true);
 		var composition = new TierListDetails.CompositionView(1L, "Fae Xayah", Tier.S, 1, PlayStyle.REROLL_1_COST,
 				Difficulty.EASY, null, List.of(xayah));
 		return new TierListDetails(5L, "Patch 18.1", "18.1", 18, status, null, Instant.parse("2026-11-25T12:00:00Z"),

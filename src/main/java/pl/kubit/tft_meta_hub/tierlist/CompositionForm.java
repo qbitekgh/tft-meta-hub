@@ -39,11 +39,6 @@ public class CompositionForm {
 	private Tier tier;
 
 	@NotNull
-	@Min(1)
-	@Max(99)
-	private Integer position;
-
-	@NotNull
 	private PlayStyle playStyle;
 
 	@NotNull
@@ -55,16 +50,13 @@ public class CompositionForm {
 	private List<@Valid UnitForm> units = new ArrayList<>();
 
 	public static CompositionForm empty() {
-		CompositionForm form = new CompositionForm();
-		form.position = 1;
-		return form;
+		return new CompositionForm();
 	}
 
 	public static CompositionForm from(CompositionView composition) {
 		CompositionForm form = new CompositionForm();
 		form.name = composition.name();
 		form.tier = composition.tier();
-		form.position = composition.position();
 		form.playStyle = composition.playStyle();
 		form.difficulty = composition.difficulty();
 		form.tips = composition.tips();
@@ -85,8 +77,6 @@ public class CompositionForm {
 	public static class UnitForm {
 
 		private Long championId;
-
-		private boolean carry;
 
 		/** The unit whose portrait is the picture of the composition card. */
 		private boolean cover;
@@ -109,7 +99,6 @@ public class CompositionForm {
 		static UnitForm from(UnitView unit) {
 			UnitForm form = new UnitForm();
 			form.championId = unit.championId();
-			form.carry = unit.carry();
 			form.cover = unit.cover();
 			form.starLevel = unit.starLevel();
 			form.boardRow = unit.row();

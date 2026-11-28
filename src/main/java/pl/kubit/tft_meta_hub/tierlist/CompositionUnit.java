@@ -45,8 +45,6 @@ public class CompositionUnit {
 	/** Order of the unit in the composition summary (0 = first). */
 	private int slot;
 
-	private boolean carry;
-
 	private int starLevel;
 
 	/** The hex the unit stands on; unique inside a composition. */
@@ -69,7 +67,6 @@ public class CompositionUnit {
 		unit.composition = composition;
 		unit.slot = slot;
 		unit.champion = content.champion();
-		unit.carry = content.carry();
 		unit.starLevel = content.starLevel();
 		unit.position = content.position();
 		unit.cover = content.cover();
@@ -78,7 +75,7 @@ public class CompositionUnit {
 	}
 
 	UnitContent toContent() {
-		return new UnitContent(champion, carry, starLevel, List.copyOf(items), position, cover);
+		return new UnitContent(champion, starLevel, List.copyOf(items), position, cover);
 	}
 
 	public List<Item> getItems() {

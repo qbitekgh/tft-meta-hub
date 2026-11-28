@@ -24,6 +24,13 @@ public record TierListDetails(long id,
 							  boolean deletable,
 							  List<CompositionView> compositions) {
 
+	/** Compositions of one tier in their order, for the drag and drop view of the admin panel. */
+	public List<CompositionView> compositionsIn(Tier tier) {
+		return compositions.stream()
+				.filter(composition -> composition.tier() == tier)
+				.toList();
+	}
+
 	public record CompositionView(long id,
 								  String name,
 								  Tier tier,
@@ -62,7 +69,6 @@ public record TierListDetails(long id,
 						   String championName,
 						   String championIconUrl,
 						   int cost,
-						   boolean carry,
 						   int starLevel,
 						   List<ItemView> items,
 						   int row,
