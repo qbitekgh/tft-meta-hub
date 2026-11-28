@@ -98,12 +98,12 @@ class RiotApiClientTest {
 
 	@Test
 	void shouldMapPlacementsUnitsItemsAndTraits_whenReadingMatch() {
-		server.expect(requestTo("https://europe.api.test/tft/match/v1/matches/EUN1_4027724406"))
+		server.expect(requestTo("https://europe.api.test/tft/match/v1/matches/EUN1_1000000001"))
 				.andRespond(withSuccess(fixture("match.json"), MediaType.APPLICATION_JSON));
 
-		MatchDto match = successBody(client.getMatch("EUN1_4027724406"));
+		MatchDto match = successBody(client.getMatch("EUN1_1000000001"));
 
-		assertThat(match.metadata().matchId()).isEqualTo("EUN1_4027724406");
+		assertThat(match.metadata().matchId()).isEqualTo("EUN1_1000000001");
 		assertThat(match.info().queueId()).isEqualTo(1100);
 		assertThat(match.info().tftSetNumber()).isEqualTo(18);
 		assertThat(match.info().gameDatetime()).isPositive();
@@ -152,12 +152,12 @@ class RiotApiClientTest {
 	void shouldWaitRetryAfterAndRetry_whenRiotAnswers429Once() {
 		HttpHeaders retryAfter = new HttpHeaders();
 		retryAfter.add("Retry-After", "5");
-		server.expect(requestTo("https://europe.api.test/tft/match/v1/matches/EUN1_4027724406"))
+		server.expect(requestTo("https://europe.api.test/tft/match/v1/matches/EUN1_1000000001"))
 				.andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).headers(retryAfter));
-		server.expect(requestTo("https://europe.api.test/tft/match/v1/matches/EUN1_4027724406"))
+		server.expect(requestTo("https://europe.api.test/tft/match/v1/matches/EUN1_1000000001"))
 				.andRespond(withSuccess(fixture("match.json"), MediaType.APPLICATION_JSON));
 
-		RiotApiResult<MatchDto> result = client.getMatch("EUN1_4027724406");
+		RiotApiResult<MatchDto> result = client.getMatch("EUN1_1000000001");
 
 		server.verify();
 		assertThat(result).isInstanceOf(Success.class);

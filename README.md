@@ -82,8 +82,14 @@ Browser ──> Controllers (thin) ──> Services ──> JPA repositories (ti
 
 ## Running locally
 
-Requirements: Java 21 and Docker. Copy `.env.example` to `.env` and fill it in. A Riot development key from
-[developer.riotgames.com](https://developer.riotgames.com) is only needed to collect matches.
+Requirements: Java 21 and Docker. Create a `.env` file in the project folder (it is git-ignored and never copied
+into the Docker image):
+
+| Variable | Required | Meaning |
+|---|---|---|
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | yes | credentials of the only user, the admin |
+| `RIOT_API_KEY` | for collecting matches | development key from [developer.riotgames.com](https://developer.riotgames.com) (expires every 24 hours) |
+| `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD` | no | database settings; default `tftmetahub` |
 
 **Everything in containers:**
 

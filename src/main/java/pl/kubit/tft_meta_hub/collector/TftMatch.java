@@ -18,7 +18,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** A collected ranked match with the boards of its players. The id is Riot's match id, e.g. "EUN1_4027724406". */
+/** A collected ranked match with the boards of its players. The id is Riot's match id, e.g. "EUN1_1000000001". */
 @Entity
 @Table(name = "tft_match")
 @Getter

@@ -20,7 +20,7 @@ public enum Platform {
 	/** Host prefix of the platform routing value, e.g. "eun1". */
 	private final String host;
 
-	/** Match ids start with the platform, e.g. "EUN1_4027724406" or "EUW1_8049675988". */
+	/** Match ids start with the platform, e.g. "EUN1_1000000001" or "EUW1_2000000001". */
 	public static Optional<Platform> fromMatchId(String matchId) {
 		return Arrays.stream(values())
 				.filter(platform -> matchId.toLowerCase(Locale.ROOT).startsWith(platform.host + "_"))

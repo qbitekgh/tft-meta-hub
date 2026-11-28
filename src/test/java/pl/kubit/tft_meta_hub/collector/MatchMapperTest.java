@@ -19,7 +19,7 @@ class MatchMapperTest {
 
 		TftMatch match = MatchMapper.toEntity(dto, RiotFixtures.PATCHES, COLLECTED_AT);
 
-		assertThat(match.getId()).isEqualTo("EUN1_4027724406");
+		assertThat(match.getId()).isEqualTo("EUN1_1000000001");
 		assertThat(match.getPlatform()).isEqualTo(Platform.EUNE);
 		assertThat(match.getSetNumber()).isEqualTo(18);
 		assertThat(match.getPatch()).isEqualTo("18.1");

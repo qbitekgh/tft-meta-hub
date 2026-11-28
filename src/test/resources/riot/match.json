@@ -1,7 +1,7 @@
 {
   "metadata": {
     "data_version": "6",
-    "match_id": "EUN1_4027724406",
+    "match_id": "EUN1_1000000001",
     "participants": [
       "test-puuid-1",
       "test-puuid-2"
@@ -10,7 +10,7 @@
   "info": {
     "endOfGameResult": "GameComplete",
     "gameCreation": 1794565388143,
-    "gameId": 4027724406,
+    "gameId": 1000000001,
     "game_datetime": 1794567573940,
     "matchId": "0ebf2a57-7048-3fd5-9223-40a4144bc919",
     "game_length": 2183.209716796875,

@@ -33,7 +33,7 @@ class MatchPersistenceIntegrationTest {
 		matchRepository.save(MatchMapper.toEntity(dto, RiotFixtures.PATCHES, COLLECTED_AT));
 		flushAndClear();
 
-		TftMatch stored = matchRepository.findById("EUN1_4027724406").orElseThrow();
+		TftMatch stored = matchRepository.findById("EUN1_1000000001").orElseThrow();
 		assertThat(stored.getPatch()).isEqualTo("18.1");
 		assertThat(stored.getParticipants()).extracting(Participant::getPlacement).containsExactly(1, 8);
 		Participant winner = stored.getParticipants().getFirst();
