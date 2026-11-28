@@ -32,7 +32,8 @@ final class TierListViews {
 	private static UnitView toView(CompositionUnit unit) {
 		return new UnitView(unit.getChampion().getId(), unit.getChampion().getName(), unit.getChampion().getIconUrl(),
 				unit.getChampion().getCost(), unit.isCarry(), unit.getStarLevel(),
-				unit.getItems().stream().map(TierListViews::toView).toList());
+				unit.getItems().stream().map(TierListViews::toView).toList(),
+				unit.getPosition().row(), unit.getPosition().column(), unit.isCover());
 	}
 
 	private static ItemView toView(Item item) {

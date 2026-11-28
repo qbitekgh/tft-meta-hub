@@ -21,7 +21,9 @@ import pl.kubit.tft_meta_hub.tierlist.CompositionContent.UnitContent;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * A team composition (final board) placed in a tier of a {@link TierList}.
@@ -124,6 +126,25 @@ public class Composition {
 					"A composition must have between " + MIN_UNITS + " and " + MAX_UNITS + " units, but has " + unitCount + ".");
 		}
 		content.units().forEach(unit -> validateUnit(unit, setNumber));
+		validateBoard(content.units());
+	}
+
+	/** Every unit stands on its own hex, and exactly one unit gives the composition its picture. */
+	private static void validateBoard(List<UnitContent> units) {
+		Set<BoardPosition> taken = new HashSet<>();
+		for (UnitContent unit : units) {
+			if (unit.position() == null) {
+				throw new TierListRuleException(unit.champion().getName() + " has no position on the board.");
+			}
+			if (!taken.add(unit.position())) {
+				throw new TierListRuleException("Two units stand on the same hex (row " + unit.position().row()
+						+ ", column " + unit.position().column() + ").");
+			}
+		}
+		long covers = units.stream().filter(UnitContent::cover).count();
+		if (covers != 1) {
+			throw new TierListRuleException("Choose exactly one unit as the composition picture.");
+		}
 	}
 
 	private static void validateUnit(UnitContent unit, int setNumber) {

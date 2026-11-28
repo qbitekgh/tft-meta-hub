@@ -32,21 +32,56 @@
                  th:attr="aria-label=|${entry.key.label} tier|">
             <div th:class="|tier-row__label tier-badge--${#strings.toLowerCase(entry.key)}|" th:text="${entry.key.label}">S</div>
             <div class="tier-row__comps">
-                <a th:each="composition : ${entry.value}" th:href="@{/comps/{id}(id=${composition.id})}" class="comp-card">
-                    <div class="comp-card__header">
-                        <h2 class="comp-card__name" th:text="${composition.name}">Composition</h2>
-                        <div class="comp-card__tags">
-                            <span class="chip" th:text="${composition.playStyle.label}">Fast 8</span>
-                            <span th:class="|chip chip--${#strings.toLowerCase(composition.difficulty)}|"
-                                  th:text="${composition.difficulty.label}">Medium</span>
+                <!-- A card opens in place (no JavaScript): the summary is the card, the rest is the build -->
+                <details th:each="composition : ${entry.value}" class="comp-card"
+                         th:with="cover=${composition.coverUnit()}" th:id="|comp-${composition.id}|">
+                    <summary class="comp-card__summary">
+                        <div th:if="${cover != null}" th:class="|comp-card__cover unit--cost-${cover.cost}|">
+                            <span class="comp-card__cover-fallback" th:text="${#strings.substring(cover.championName, 0, 1)}"
+                                  aria-hidden="true">A</span>
+                            <img th:if="${cover.championIconUrl}" th:src="${cover.championIconUrl}"
+                                 th:alt="${cover.championName}" width="76" height="76" loading="lazy" onerror="this.remove()">
+                        </div>
+                        <div class="comp-card__body">
+                            <div class="comp-card__header">
+                                <h2 class="comp-card__name" th:text="${composition.name}">Composition</h2>
+                                <div class="comp-card__tags">
+                                    <span class="chip" th:text="${composition.playStyle.label}">Fast 8</span>
+                                    <span th:class="|chip chip--${#strings.toLowerCase(composition.difficulty)}|"
+                                          th:text="${composition.difficulty.label}">Medium</span>
+                                </div>
+                            </div>
+                            <div class="comp-card__units">
+                                <th:block th:each="unit : ${composition.units}">
+                                    <div th:replace="~{fragments/units :: unit(${unit}, 'small', ${unit.carry})}"></div>
+                                </th:block>
+                            </div>
+                        </div>
+                        <span class="comp-card__toggle" aria-hidden="true"></span>
+                    </summary>
+
+                    <div class="comp-card__details">
+                        <div th:replace="~{fragments/board :: board(${composition})}"></div>
+                        <div class="comp-card__build">
+                            <h3>Items</h3>
+                            <ul class="build-list">
+                                <li th:each="unit : ${composition.units}" th:unless="${#lists.isEmpty(unit.items)}"
+                                    class="build-list__unit" th:classappend="${unit.carry} ? 'build-list__unit--carry'">
+                                    <span class="build-list__name" th:text="${unit.championName}">Xayah</span>
+                                    <span th:each="item : ${unit.items}" class="build-list__item" th:title="${item.name}">
+                                        <img th:if="${item.iconUrl}" th:src="${item.iconUrl}" th:alt="${item.name}"
+                                             width="26" height="26" loading="lazy" onerror="this.remove()">
+                                        <span th:unless="${item.iconUrl}" th:text="${item.name}">Item</span>
+                                    </span>
+                                </li>
+                            </ul>
+                            <th:block th:if="${composition.tips}">
+                                <h3>Tips</h3>
+                                <p class="tips" th:text="${composition.tips}">Tips</p>
+                            </th:block>
                         </div>
                     </div>
-                    <div class="comp-card__units">
-                        <th:block th:each="unit : ${composition.units}">
-                            <div th:replace="~{fragments/units :: unit(${unit}, 'small', ${unit.carry})}"></div>
-                        </th:block>
-                    </div>
-                </a>
+                </details>
             </div>
         </section>
     </th:block>

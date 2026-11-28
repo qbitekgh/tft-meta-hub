@@ -22,6 +22,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
@@ -52,20 +53,23 @@ class CompositionAdminControllerTest {
 	@BeforeEach
 	void setUp() {
 		Map<ItemCategory, List<ItemOption>> items = new EnumMap<>(ItemCategory.class);
-		items.put(ItemCategory.COMPLETED, List.of(new ItemOption(20L, "Guinsoo's Rageblade")));
+		items.put(ItemCategory.COMPLETED, List.of(new ItemOption(20L, "Guinsoo's Rageblade", "https://cdn.test/guinsoo.png")));
 		given(tierListService.getCompositionFormOptions(5L)).willReturn(new CompositionFormOptions(5L, "Patch 18.1", 18,
-				List.of(new ChampionOption(10L, "Xayah", 1), new ChampionOption(11L, "Ornn", 1)), items));
+				List.of(new ChampionOption(10L, "Xayah", 1, "https://cdn.test/xayah.png"), new ChampionOption(11L, "Ornn", 1, null)), items));
 	}
 
 	@Test
-	void shouldRenderTenEmptyUnitRows_whenOpeningNewCompositionForm() throws Exception {
+	void shouldRenderEmptyBoardAndPalette_whenOpeningNewCompositionForm() throws Exception {
 		mockMvc.perform(get("/admin/tierlists/5/compositions/new"))
 				.andExpect(status().isOk())
 				.andExpect(view().name(CompositionAdminController.FORM_VIEW))
-				.andExpect(content().string(containsString("name=\"units[9].championId\"")))
-				.andExpect(content().string(containsString("name=\"units[9].itemIds[2]\"")))
-				.andExpect(content().string(containsString("Xayah (1)")))
-				.andExpect(content().string(containsString("<optgroup label=\"COMPLETED\">")));
+				// all 28 hexes are drop targets, from row 0 column 0 to row 3 column 6
+				.andExpect(content().string(containsString("data-row=\"0\" data-column=\"0\"")))
+				.andExpect(content().string(containsString("data-row=\"3\" data-column=\"6\"")))
+				.andExpect(content().string(containsString("data-champion-id=\"10\" data-name=\"Xayah\" data-cost=\"1\"")))
+				.andExpect(content().string(containsString("data-item-id=\"20\" data-name=\"Guinsoo&#39;s Rageblade\"")))
+				.andExpect(content().string(containsString("/js/composition-editor.js")))
+				.andExpect(content().string(not(containsString("name=\"units[0].championId\""))));
 	}
 
 	@Test
@@ -80,6 +84,9 @@ class CompositionAdminControllerTest {
 						.param("units[0].championId", "10")
 						.param("units[0].starLevel", "3")
 						.param("units[0].carry", "true")
+						.param("units[0].cover", "true")
+						.param("units[0].boardRow", "3")
+						.param("units[0].boardColumn", "6")
 						.param("units[0].itemIds[0]", "20")
 						.param("units[0].itemIds[1]", "")
 						.param("units[0].itemIds[2]", "20")
@@ -95,7 +102,10 @@ class CompositionAdminControllerTest {
 		UnitForm unit = form.selectedUnits().getFirst();
 		assertThat(unit.getChampionId()).isEqualTo(10L);
 		assertThat(unit.isCarry()).isTrue();
+		assertThat(unit.isCover()).isTrue();
 		assertThat(unit.getStarLevel()).isEqualTo(3);
+		assertThat(unit.getBoardRow()).isEqualTo(3);
+		assertThat(unit.getBoardColumn()).isEqualTo(6);
 		assertThat(unit.selectedItemIds()).containsExactly(20L, 20L);
 	}
 
@@ -105,11 +115,14 @@ class CompositionAdminControllerTest {
 						.param("name", "")
 						.param("position", "1")
 						.param("units[0].championId", "10")
-						.param("units[0].starLevel", "2"))
+						.param("units[0].starLevel", "2")
+						.param("units[0].boardRow", "1")
+						.param("units[0].boardColumn", "4"))
 				.andExpect(status().isOk())
 				.andExpect(view().name(CompositionAdminController.FORM_VIEW))
 				.andExpect(model().attributeHasFieldErrors("compositionForm", "name", "tier", "playStyle", "difficulty"))
-				.andExpect(content().string(containsString("name=\"units[9].championId\"")));
+				// the unit that was sent is put back on the board
+				.andExpect(content().string(containsString("data-champion-id=\"10\" data-row=\"1\" data-column=\"4\"")));
 
 		then(tierListService).should(never()).addComposition(anyLong(), any());
 	}
@@ -133,7 +146,7 @@ class CompositionAdminControllerTest {
 	@Test
 	void shouldPrefillForm_whenEditingExistingComposition() throws Exception {
 		var guinsoo = new TierListDetails.ItemView(20L, "Guinsoo's Rageblade", null);
-		var xayah = new TierListDetails.UnitView(10L, "Xayah", null, 1, true, 3, List.of(guinsoo));
+		var xayah = new TierListDetails.UnitView(10L, "Xayah", null, 1, true, 3, List.of(guinsoo), 2, 5, true);
 		var composition = new TierListDetails.CompositionView(1L, "Fae Xayah", Tier.S, 1, PlayStyle.REROLL_1_COST,
 				Difficulty.EASY, "Tips", List.of(xayah));
 		given(tierListService.getDetails(5L)).willReturn(new TierListDetails(5L, "Patch 18.1", "18.1", 18,
@@ -142,6 +155,7 @@ class CompositionAdminControllerTest {
 		mockMvc.perform(get("/admin/tierlists/5/compositions/1/edit"))
 				.andExpect(status().isOk())
 				.andExpect(content().string(containsString("value=\"Fae Xayah\"")))
-				.andExpect(content().string(containsString("<option value=\"10\" selected=\"selected\">Xayah (1)</option>")));
+				.andExpect(content().string(containsString("data-champion-id=\"10\" data-row=\"2\" data-column=\"5\" "
+						+ "data-stars=\"3\" data-carry=\"true\" data-cover=\"true\" data-items=\"20\"")));
 	}
 }

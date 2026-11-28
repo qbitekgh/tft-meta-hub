@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--/*
+    The 4 x 7 hex board of a composition as the player sees it in the game (front line on top).
+    Parameter: composition (CompositionView). Odd rows are shifted by half a hex, like in the game.
+*/-->
+<div th:fragment="board(composition)" class="hex-board" role="img"
+     th:attr="aria-label=|Board of ${composition.name}|">
+    <div th:each="row, rowStat : ${composition.board()}" class="hex-board__row"
+         th:classappend="${rowStat.index % 2 == 1} ? 'hex-board__row--shifted'">
+        <div th:each="hex : ${row}" class="hex"
+             th:classappend="${hex.unit != null} ? |hex--unit hex--cost-${hex.unit.cost}|"
+             th:title="${hex.unit != null} ? ${hex.unit.championName}">
+            <th:block th:if="${hex.unit != null}">
+                <div class="hex__inner">
+                    <span class="hex__fallback" th:text="${#strings.substring(hex.unit.championName, 0, 1)}"
+                          aria-hidden="true">A</span>
+                    <img th:if="${hex.unit.championIconUrl}" th:src="${hex.unit.championIconUrl}"
+                         th:alt="${hex.unit.championName}" loading="lazy" onerror="this.remove()">
+                </div>
+                <span class="hex__stars" th:text="${#strings.repeat('★', hex.unit.starLevel)}">★★</span>
+                <span th:unless="${#lists.isEmpty(hex.unit.items)}" class="hex__items">
+                    <span th:each="item : ${hex.unit.items}" class="hex__item" th:title="${item.name}">
+                        <img th:if="${item.iconUrl}" th:src="${item.iconUrl}" th:alt="${item.name}"
+                             loading="lazy" onerror="this.remove()">
+                    </span>
+                </span>
+            </th:block>
+        </div>
+    </div>
+</div>
+
+<!--/*
+    Empty board for the composition editor: every hex is a drop target; composition-editor.js draws the units.
+*/-->
+<div th:fragment="editableBoard" class="hex-board hex-board--editable" data-board>
+    <div th:each="row : ${#numbers.sequence(0, 3)}" class="hex-board__row"
+         th:classappend="${row % 2 == 1} ? 'hex-board__row--shifted'">
+        <div th:each="column : ${#numbers.sequence(0, 6)}" class="hex hex--drop"
+             th:attr="data-row=${row},data-column=${column},aria-label=|Hex row ${row + 1}, column ${column + 1}|"></div>
+    </div>
+</div>
+
+</body>
+</html>

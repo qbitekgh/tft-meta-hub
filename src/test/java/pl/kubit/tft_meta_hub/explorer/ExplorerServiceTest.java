@@ -92,7 +92,7 @@ class ExplorerServiceTest {
 		given(queryRepository.placements(filtered.withoutFilters())).willReturn(distribution(4, 4, 4, 4, 4, 4, 4, 4));
 
 		ExplorerPage page = service.explore(new ExplorerRequest(null, null, null, List.of("trait:DA_18_Brawler:4"),
-				"TRAITS", null, null, null, null, null));
+				"TRAITS", null, null, null, null));
 
 		assertThat(page.summary().stats().games()).isEqualTo(4);
 		assertThat(page.summary().allGames()).isEqualTo(32);
@@ -107,12 +107,41 @@ class ExplorerServiceTest {
 		given(queryRepository.placements(any())).willReturn(distribution(1, 1, 1, 1, 1, 1, 1, 1));
 
 		ExplorerPage page = service.explore(new ExplorerRequest(null, null, null, null, "BUILDS", null, null, null,
-				null, null));
+				null));
 
 		assertThat(page.rows()).isEmpty();
 		verify(queryRepository, never()).buildStats(any(), any());
 		// without filters the summary already covers all boards, so a second query is not needed
 		verify(queryRepository, times(1)).placements(any());
+	}
+
+	@Test
+	void shouldCompareItemsWithBoardsOfHolder_whenItemHolderIsChosen() {
+		givenPatches();
+		BoardSelection all = new BoardSelection("18.7", null, Instant.parse("2026-11-14T12:00:00Z"), List.of());
+		given(queryRepository.placements(all)).willReturn(distribution(400, 400, 400, 400, 400, 400, 400, 400));
+		given(queryRepository.placements(all.withFilter(ExplorerFilter.UnitFilter.of(AHRI))))
+				.willReturn(distribution(25, 25, 25, 25, 25, 25, 25, 25));
+		given(queryRepository.itemStats(all, AHRI)).willReturn(List.of(row("DA_GuinsoosRageblade", 0, 50, 3.8)));
+
+		ExplorerPage page = service.explore(new ExplorerRequest(null, null, null, null, "ITEMS", AHRI, null, null,
+				null));
+
+		// 200 Ahri boards out of 3200: the 1% threshold and the frequency use the 200, not the 3200
+		assertThat(page.minimumGames()).isEqualTo(5);
+		assertThat(page.rows()).singleElement()
+				.satisfies(row -> assertThat(row.frequency()).isCloseTo(0.25, within(1e-9)));
+	}
+
+	@Test
+	void shouldCompareBuildsWithCompleteBuildsOfHolder_whenBuildsTabIsShown() {
+		ExplorerState builds = ExplorerState.from(new ExplorerRequest(null, null, null, null, "BUILDS", AHRI, null,
+				null, null), List.of("18.7"));
+		ExplorerState items = builds.withTab(ExplorerTab.ITEMS);
+
+		assertThat(ExplorerService.baseFilter(builds)).contains(new ExplorerFilter.UnitFilter(AHRI, 1, 3, 3, 3));
+		assertThat(ExplorerService.baseFilter(items)).contains(ExplorerFilter.UnitFilter.of(AHRI));
+		assertThat(ExplorerService.baseFilter(builds.withTab(ExplorerTab.UNITS))).isEmpty();
 	}
 
 	private void givenPatches() {

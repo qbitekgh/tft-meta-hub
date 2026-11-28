@@ -151,7 +151,7 @@ class TierListAdminControllerTest {
 
 	private static TierListDetails sampleDetails(TierListStatus status, boolean editable, boolean deletable) {
 		var guinsoo = new TierListDetails.ItemView(20L, "Guinsoo's Rageblade", null);
-		var xayah = new TierListDetails.UnitView(10L, "Xayah", null, 1, true, 3, List.of(guinsoo));
+		var xayah = new TierListDetails.UnitView(10L, "Xayah", null, 1, true, 3, List.of(guinsoo), 3, 0, true);
 		var composition = new TierListDetails.CompositionView(1L, "Fae Xayah", Tier.S, 1, PlayStyle.REROLL_1_COST,
 				Difficulty.EASY, null, List.of(xayah));
 		return new TierListDetails(5L, "Patch 18.1", "18.1", 18, status, null, Instant.parse("2026-11-25T12:00:00Z"),

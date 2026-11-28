@@ -99,7 +99,8 @@ public class TierListService {
 		int setNumber = tierList.getSetNumber();
 		List<ChampionOption> champions = championRepository.findAllBySetNumber(setNumber).stream()
 				.sorted(Comparator.comparingInt(Champion::getCost).thenComparing(Champion::getName))
-				.map(champion -> new ChampionOption(champion.getId(), champion.getName(), champion.getCost()))
+				.map(champion -> new ChampionOption(champion.getId(), champion.getName(), champion.getCost(),
+						champion.getIconUrl()))
 				.toList();
 		return new CompositionFormOptions(tierList.getId(), tierList.getTitle(), setNumber, champions,
 				ItemChoices.forCompositions(itemRepository.findAllBySetNumber(setNumber), setNumber));
@@ -127,11 +128,16 @@ public class TierListService {
 				itemRepository::findAllById, Item::getId, "item");
 
 		List<UnitContent> units = selectedUnits.stream()
-				.map(unit -> new UnitContent(
-						champions.get(unit.getChampionId()),
-						unit.isCarry(),
-						unit.getStarLevel(),
-						unit.selectedItemIds().stream().map(items::get).toList()))
+				.map(unit -> {
+					Champion champion = champions.get(unit.getChampionId());
+					return new UnitContent(
+							champion,
+							unit.isCarry(),
+							unit.getStarLevel(),
+							unit.selectedItemIds().stream().map(items::get).toList(),
+							BoardPosition.of(unit.getBoardRow(), unit.getBoardColumn(), champion.getName()),
+							unit.isCover());
+				})
 				.toList();
 		return new CompositionContent(form.getName(), form.getTier(), form.getPosition(), form.getPlayStyle(),
 				form.getDifficulty(), form.getTips(), units);

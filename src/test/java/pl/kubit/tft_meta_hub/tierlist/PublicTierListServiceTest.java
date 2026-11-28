@@ -14,7 +14,6 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 import static pl.kubit.tft_meta_hub.tierlist.TierListFixtures.LATER;
 import static pl.kubit.tft_meta_hub.tierlist.TierListFixtures.champion;
@@ -67,32 +66,6 @@ class PublicTierListServiceTest {
 		assertThat(published.compositionsByTier().get(Tier.S))
 				.extracting(CompositionView::name)
 				.containsExactly("Fae Xayah", "Ornn Tank");
-	}
-
-	@Test
-	void shouldReturnComposition_whenItBelongsToPublishedList() {
-		given(tierListRepository.findByStatus(TierListStatus.PUBLISHED)).willReturn(Optional.of(publishedTierList()));
-
-		PublishedComposition published = service.getComposition(102L);
-
-		assertThat(published.composition().name()).isEqualTo("Ornn Tank");
-		assertThat(published.patch()).isEqualTo("18.1");
-	}
-
-	@Test
-	void shouldThrowNotFound_whenCompositionIsNotInPublishedList() {
-		given(tierListRepository.findByStatus(TierListStatus.PUBLISHED)).willReturn(Optional.of(publishedTierList()));
-
-		assertThatThrownBy(() -> service.getComposition(999L))
-				.isInstanceOf(TierListNotFoundException.class);
-	}
-
-	@Test
-	void shouldThrowNotFound_whenNothingIsPublished() {
-		given(tierListRepository.findByStatus(TierListStatus.PUBLISHED)).willReturn(Optional.empty());
-
-		assertThatThrownBy(() -> service.getComposition(101L))
-				.isInstanceOf(TierListNotFoundException.class);
 	}
 
 	/** A published list: "Fae Xayah" (S, id 101), "Ornn Tank" (S, id 102), "Bench comp" (B, id 103); ids set as the database would. */

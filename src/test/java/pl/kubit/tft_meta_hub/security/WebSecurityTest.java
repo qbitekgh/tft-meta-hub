@@ -90,7 +90,7 @@ class WebSecurityTest {
 	void shouldShowExplorerWithRiotNotice_whenUserIsAnonymous() throws Exception {
 		ExplorerState state = ExplorerState.from(ExplorerRequest.empty(), List.of());
 		given(explorerService.explore(any())).willReturn(new ExplorerPage(state,
-				List.of(), null, List.of(), List.of(),
+				List.of(), null, 0, List.of(), List.of(),
 				new ExplorerPage.FilterOptions(List.of(), List.of(), List.of())));
 
 		mockMvc.perform(get("/explorer"))

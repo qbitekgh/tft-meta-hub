@@ -30,7 +30,7 @@ final class ItemChoices {
 				.sorted(Comparator.comparing(Item::getName))
 				.forEach(item -> byCategory
 						.computeIfAbsent(item.getCategory(), category -> new ArrayList<>())
-						.add(new ItemOption(item.getId(), item.getName())));
+						.add(new ItemOption(item.getId(), item.getName(), item.getIconUrl())));
 		return byCategory;
 	}
 }

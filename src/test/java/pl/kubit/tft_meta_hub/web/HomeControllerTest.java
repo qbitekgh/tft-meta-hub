@@ -51,9 +51,9 @@ class HomeControllerTest {
 	@Test
 	void shouldShowTierRowsAndCompositionCards_whenListIsPublished() throws Exception {
 		ItemView guinsoo = new ItemView(20L, "Guinsoo's Rageblade", "https://cdn.test/guinsoo.png");
-		UnitView carry = new UnitView(10L, "Xayah", "https://cdn.test/xayah.png", 1, true, 3, List.of(guinsoo));
+		UnitView carry = new UnitView(10L, "Xayah", "https://cdn.test/xayah.png", 1, true, 3, List.of(guinsoo), 3, 0, false);
 		UnitView tank = new UnitView(11L, "Ornn", "https://cdn.test/ornn.png", 4, false, 2,
-				List.of(new ItemView(21L, "Warmog's Armor", "https://cdn.test/warmog.png")));
+				List.of(new ItemView(21L, "Warmog's Armor", "https://cdn.test/warmog.png")), 0, 3, true);
 		Map<Tier, List<CompositionView>> byTier = new EnumMap<>(Tier.class);
 		byTier.put(Tier.S, List.of(new CompositionView(7L, "Fae Xayah", Tier.S, 1, PlayStyle.REROLL_1_COST,
 				Difficulty.EASY, null, List.of(carry, tank))));
@@ -68,11 +68,17 @@ class HomeControllerTest {
 				.andExpect(content().string(containsString("aria-label=\"S tier\"")))
 				.andExpect(content().string(containsString("aria-label=\"Situational tier\"")))
 				.andExpect(content().string(not(containsString("aria-label=\"A tier\""))))
-				.andExpect(content().string(containsString("href=\"/comps/7\"")))
+				// the card opens in place; Ornn is the chosen picture of the composition
+				.andExpect(content().string(containsString("<details class=\"comp-card\"")))
+				.andExpect(content().string(containsString("id=\"comp-7\"")))
+				.andExpect(content().string(containsString("comp-card__cover unit--cost-4")))
+				.andExpect(content().string(containsString("class=\"hex-board\"")))
+				.andExpect(content().string(containsString("hex hex--unit hex--cost-1")))
+				.andExpect(content().string(not(containsString("/comps/"))))
 				.andExpect(content().string(containsString("unit unit--small unit--cost-1 unit--carry")))
 				.andExpect(content().string(containsString("src=\"https://cdn.test/guinsoo.png\"")))
-				// cards show items only on carries, so the tank's item is not rendered
-				.andExpect(content().string(not(containsString("warmog.png"))))
+				// the opened build lists the items of every unit, also the tank's
+				.andExpect(content().string(containsString("warmog.png")))
 				.andExpect(content().string(not(containsString("No tier list has been published yet."))));
 	}
 }

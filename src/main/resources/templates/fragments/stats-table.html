@@ -60,7 +60,7 @@
         </tbody>
     </table>
     <p th:if="${#lists.isEmpty(page.rows)}" class="empty-state">No rows with at least
-        <span th:text="${page.state.minGames}">10</span> games. Try fewer filters, a longer time range or a lower minimum.</p>
+        <span th:text="${page.minimumGames}">5</span> games. Try fewer filters or a longer time range.</p>
     <p class="empty-state stats-table__no-match" hidden>No rows match the search.</p>
 </div>
 

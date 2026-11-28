@@ -9,19 +9,21 @@ import java.util.List;
 /**
  * Everything the explorer page shows. Plain records, so a future REST API can return the same object as JSON.
  *
- * @param patches patches to choose from, newest first; empty when no patch has been entered yet
- * @param summary statistics of all selected boards; null when there is no patch yet
- * @param rows    rows of the selected tab, already filtered and sorted
+ * @param patches      patches to choose from, newest first; empty when no patch has been entered yet
+ * @param summary      statistics of all selected boards; null when there is no patch yet
+ * @param minimumGames rows with fewer games are hidden ({@link SampleSize})
+ * @param rows         rows of the selected tab, already filtered and sorted
  */
 public record ExplorerPage(ExplorerState state,
 						   List<String> patches,
 						   Summary summary,
+						   long minimumGames,
 						   List<ActiveFilter> filters,
 						   List<ExplorerRow> rows,
 						   FilterOptions options) {
 
 	static ExplorerPage withoutData(ExplorerState state) {
-		return new ExplorerPage(state, List.of(), null, List.of(), List.of(),
+		return new ExplorerPage(state, List.of(), null, 0, List.of(), List.of(),
 				new FilterOptions(List.of(), List.of(), List.of()));
 	}
 

@@ -28,17 +28,6 @@ public class PublicTierListService {
 				groupByTier(details.compositions())));
 	}
 
-	/** @throws TierListNotFoundException when the composition is not part of the published tier list */
-	public PublishedComposition getComposition(long compositionId) {
-		TierListDetails details = findPublishedDetails()
-				.orElseThrow(() -> new TierListNotFoundException("No tier list is published"));
-		return details.compositions().stream()
-				.filter(composition -> composition.id() == compositionId)
-				.findFirst()
-				.map(composition -> new PublishedComposition(details.title(), details.patch(), composition))
-				.orElseThrow(() -> new TierListNotFoundException("Composition " + compositionId + " is not published"));
-	}
-
 	/**
 	 * Groups compositions by tier. The EnumMap keeps tiers in declaration order (S, A, B, C, Situational)
 	 * and the input order (by position) is kept inside each tier. Tiers without compositions are absent.

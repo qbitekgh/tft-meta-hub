@@ -45,9 +45,6 @@ public class ExplorerLinks {
 		if (state.sort() != SortColumn.AVG_PLACE) {
 			add(params, "sort", state.sort().name());
 		}
-		if (state.minGames() != ExplorerState.DEFAULT_MIN_GAMES) {
-			add(params, "minGames", String.valueOf(state.minGames()));
-		}
 		return params;
 	}
 

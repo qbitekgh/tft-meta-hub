@@ -17,6 +17,10 @@ public record CompositionContent(String name,
 								 String tips,
 								 List<UnitContent> units) {
 
-	public record UnitContent(Champion champion, boolean carry, int starLevel, List<Item> items) {
+	/**
+	 * @param cover true for the one unit whose portrait is the big picture of the composition card
+	 */
+	public record UnitContent(Champion champion, boolean carry, int starLevel, List<Item> items,
+							  BoardPosition position, boolean cover) {
 	}
 }

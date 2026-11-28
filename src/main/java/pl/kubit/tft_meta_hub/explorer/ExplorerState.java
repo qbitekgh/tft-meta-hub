@@ -27,12 +27,10 @@ public record ExplorerState(String patch,
 							String holder,
 							boolean splitByStars,
 							Integer cost,
-							SortColumn sort,
-							int minGames) {
+							SortColumn sort) {
 
 	public static final List<Integer> DAY_OPTIONS = List.of(1, 3, 7, 14);
 	public static final int DEFAULT_DAYS = 14;
-	public static final int DEFAULT_MIN_GAMES = 10;
 	public static final int MAX_FILTERS = 8;
 
 	public ExplorerState {
@@ -50,7 +48,6 @@ public record ExplorerState(String patch,
 		String holder = request.holder() != null && ExplorerFilter.API_NAME.matcher(request.holder()).matches()
 				? request.holder() : null;
 		Integer cost = request.cost() != null && request.cost() >= 1 && request.cost() <= 5 ? request.cost() : null;
-		int minGames = request.minGames() != null && request.minGames() >= 0 ? request.minGames() : DEFAULT_MIN_GAMES;
 		return new ExplorerState(patch,
 				parseEnum(Platform.class, request.server()).orElse(null),
 				days,
@@ -59,8 +56,7 @@ public record ExplorerState(String patch,
 				holder,
 				Boolean.TRUE.equals(request.split()),
 				cost,
-				parseEnum(SortColumn.class, request.sort()).orElse(SortColumn.AVG_PLACE),
-				minGames);
+				parseEnum(SortColumn.class, request.sort()).orElse(SortColumn.AVG_PLACE));
 	}
 
 	public ExplorerState withFiltersAdded(List<ExplorerFilter> added) {
@@ -78,15 +74,15 @@ public record ExplorerState(String patch,
 	}
 
 	public ExplorerState withTab(ExplorerTab newTab) {
-		return new ExplorerState(patch, server, days, filters, newTab, holder, splitByStars, cost, sort, minGames);
+		return new ExplorerState(patch, server, days, filters, newTab, holder, splitByStars, cost, sort);
 	}
 
 	public ExplorerState withSort(SortColumn newSort) {
-		return new ExplorerState(patch, server, days, filters, tab, holder, splitByStars, cost, newSort, minGames);
+		return new ExplorerState(patch, server, days, filters, tab, holder, splitByStars, cost, newSort);
 	}
 
 	private ExplorerState withFilters(List<ExplorerFilter> newFilters) {
-		return new ExplorerState(patch, server, days, newFilters, tab, holder, splitByStars, cost, sort, minGames);
+		return new ExplorerState(patch, server, days, newFilters, tab, holder, splitByStars, cost, sort);
 	}
 
 	/** Invalid values are skipped, duplicates removed and the number of filters is capped. */

@@ -38,12 +38,29 @@ final class TierListFixtures {
 		return Item.create(setNumber, new ItemData("DA_" + name.replace(" ", ""), name, null, ItemCategory.COMPLETED));
 	}
 
+	/** A unit that is not on the board yet; {@link #composition} places it. */
 	static UnitContent unit(Champion champion, Item... items) {
-		return new UnitContent(champion, false, 2, List.of(items));
+		return new UnitContent(champion, false, 2, List.of(items), null, false);
 	}
 
+	/** A composition whose units are placed on the board the way {@link #onBoard} does. */
 	static CompositionContent composition(String name, Tier tier, int position, List<UnitContent> units) {
-		return new CompositionContent(name, tier, position, PlayStyle.FAST_8, Difficulty.MEDIUM, "Tips", units);
+		return new CompositionContent(name, tier, position, PlayStyle.FAST_8, Difficulty.MEDIUM, "Tips", onBoard(units));
+	}
+
+	/**
+	 * Gives units without a position the next free hex, back line first, and makes the first unit the picture
+	 * of the composition, so tests that are not about the board need not care about it.
+	 */
+	static List<UnitContent> onBoard(List<UnitContent> units) {
+		return IntStream.range(0, units.size())
+				.mapToObj(i -> {
+					UnitContent unit = units.get(i);
+					BoardPosition position = unit.position() != null ? unit.position()
+							: new BoardPosition(BoardPosition.ROWS - 1 - i / BoardPosition.COLUMNS, i % BoardPosition.COLUMNS);
+					return new UnitContent(unit.champion(), unit.carry(), unit.starLevel(), unit.items(), position, i == 0);
+				})
+				.toList();
 	}
 
 	static CompositionContent composition(String name, Tier tier, int position) {

@@ -41,17 +41,27 @@ class ExplorerRowsTest {
 	}
 
 	@Test
-	void shouldLeaveOutRows_whenTheyHaveTooFewGames() {
-		ExplorerState state = state(ExplorerTab.UNITS);
-		List<StatsRow> stats = List.of(row(AHRI, 0, state.minGames() - 1, 1.0), row(ORNN, 0, state.minGames(), 5.0));
+	void shouldLeaveOutRows_whenTheyHaveLessThanOnePercentOfBaseGames() {
+		// 1% of 2000 boards = 20 games
+		List<StatsRow> stats = List.of(row(AHRI, 0, 19, 1.0), row(ORNN, 0, 20, 5.0));
 
-		assertThat(ExplorerRows.build(state, stats, catalog(), 100)).extracting(ExplorerRow::name).containsExactly("Ornn");
+		assertThat(ExplorerRows.build(state(ExplorerTab.UNITS), stats, catalog(), 2000))
+				.extracting(ExplorerRow::name).containsExactly("Ornn");
+	}
+
+	@Test
+	void shouldStillAskForFiveGames_whenBaseIsSmall() {
+		// 1% of 120 boards would be 2 games; a row needs at least 5
+		List<StatsRow> stats = List.of(row(AHRI, 0, 4, 1.0), row(ORNN, 0, 5, 5.0));
+
+		assertThat(ExplorerRows.build(state(ExplorerTab.UNITS), stats, catalog(), 120))
+				.extracting(ExplorerRow::name).containsExactly("Ornn");
 	}
 
 	@Test
 	void shouldShowOnlyChampionsOfThatCost_whenCostIsChosen() {
 		ExplorerState state = ExplorerState.from(new ExplorerRequest(null, null, null, null, null, null, null, 5,
-				null, null), List.of("18.7"));
+				null), List.of("18.7"));
 		List<StatsRow> stats = List.of(row(AHRI, 0, 20, 4.0), row(KAYLE, 0, 20, 4.5));
 
 		assertThat(ExplorerRows.build(state, stats, catalog(), 100)).extracting(ExplorerRow::name).containsExactly("Kayle");
@@ -90,7 +100,7 @@ class ExplorerRowsTest {
 	@Test
 	void shouldAddItemOnHolderFilter_whenItemHolderIsChosen() {
 		ExplorerState state = ExplorerState.from(new ExplorerRequest(null, null, null, null, "ITEMS", AHRI, null, null,
-				null, null), List.of("18.7"));
+				null), List.of("18.7"));
 
 		List<ExplorerRow> rows = ExplorerRows.build(state, List.of(row(GUINSOO, 0, 30, 4.2)), catalog(), 100);
 
@@ -100,7 +110,7 @@ class ExplorerRowsTest {
 	@Test
 	void shouldShowThreeItemsAndAddThreeFilters_whenBuildIsShown() {
 		ExplorerState state = ExplorerState.from(new ExplorerRequest(null, null, null, null, "BUILDS", AHRI, null, null,
-				null, null), List.of("18.7"));
+				null), List.of("18.7"));
 		String build = String.join(",", DEATHBLADE, GUINSOO, INFINITY_EDGE);
 		String buildWithPotion = String.join(",", GUINSOO, POTION, WARMOG);
 

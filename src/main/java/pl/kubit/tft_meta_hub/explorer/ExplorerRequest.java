@@ -16,10 +16,9 @@ public record ExplorerRequest(String patch,
 							  String holder,
 							  Boolean split,
 							  Integer cost,
-							  String sort,
-							  Integer minGames) {
+							  String sort) {
 
 	public static ExplorerRequest empty() {
-		return new ExplorerRequest(null, null, null, null, null, null, null, null, null, null);
+		return new ExplorerRequest(null, null, null, null, null, null, null, null, null);
 	}
 }

@@ -28,24 +28,23 @@ class ExplorerStateTest {
 		assertThat(state.splitByStars()).isFalse();
 		assertThat(state.cost()).isNull();
 		assertThat(state.sort()).isEqualTo(SortColumn.AVG_PLACE);
-		assertThat(state.minGames()).isEqualTo(ExplorerState.DEFAULT_MIN_GAMES);
 	}
 
 	@Test
 	void shouldKeepValues_whenRequestIsValid() {
 		ExplorerRequest request = new ExplorerRequest("18.6", "euw", 3, List.of("item:DA_18_EmblemFae"), "items",
-				"TFT18_Ahri", true, 4, "games", 25);
+				"TFT18_Ahri", true, 4, "games");
 
 		ExplorerState state = ExplorerState.from(request, PATCHES);
 
 		assertThat(state).isEqualTo(new ExplorerState("18.6", Platform.EUW, 3, List.of(new ItemFilter("DA_18_EmblemFae")),
-				ExplorerTab.ITEMS, "TFT18_Ahri", true, 4, SortColumn.GAMES, 25));
+				ExplorerTab.ITEMS, "TFT18_Ahri", true, 4, SortColumn.GAMES));
 	}
 
 	@Test
 	void shouldReplaceInvalidValuesWithDefaults_whenRequestIsEdited() {
 		ExplorerRequest request = new ExplorerRequest("99.9", "NA", 5, List.of("item:", "nonsense"), "comps",
-				"<script>", null, 9, "name", -1);
+				"<script>", null, 9, "name");
 
 		ExplorerState state = ExplorerState.from(request, PATCHES);
 
@@ -86,6 +85,6 @@ class ExplorerStateTest {
 	}
 
 	private static ExplorerRequest requestWithFilters(List<String> filters) {
-		return new ExplorerRequest(null, null, null, filters, null, null, null, null, null, null);
+		return new ExplorerRequest(null, null, null, filters, null, null, null, null, null);
 	}
 }

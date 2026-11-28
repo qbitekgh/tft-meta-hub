@@ -141,8 +141,9 @@ class TierListServiceTest {
 		form.setTier(Tier.S);
 		form.setPlayStyle(PlayStyle.REROLL_1_COST);
 		form.setDifficulty(Difficulty.EASY);
-		fillRow(form.getUnits().get(0), 10L, true, 3, 20L, null, 20L);
-		fillRow(form.getUnits().get(4), 11L, false, 2);
+		form.getUnits().add(row(10L, true, 3, 0, 20L, null, 20L));
+		form.getUnits().add(new UnitForm());
+		form.getUnits().add(row(11L, false, 2, 1));
 
 		service.addComposition(1L, form);
 
@@ -154,6 +155,8 @@ class TierListServiceTest {
 		assertThat(carry.isCarry()).isTrue();
 		assertThat(carry.getStarLevel()).isEqualTo(3);
 		assertThat(carry.getItems()).containsExactly(guinsoo, guinsoo);
+		assertThat(carry.getPosition()).isEqualTo(new BoardPosition(3, 0));
+		assertThat(carry.isCover()).isTrue();
 		assertThat(composition.getUnits().get(1).getChampion()).isSameAs(ornn);
 	}
 
@@ -168,7 +171,7 @@ class TierListServiceTest {
 		form.setTier(Tier.S);
 		form.setPlayStyle(PlayStyle.FLEX);
 		form.setDifficulty(Difficulty.HARD);
-		fillRow(form.getUnits().getFirst(), 404L, false, 2);
+		form.getUnits().add(row(404L, false, 2, 0));
 
 		assertThatThrownBy(() -> service.addComposition(1L, form))
 				.isInstanceOf(TierListRuleException.class)
@@ -176,11 +179,17 @@ class TierListServiceTest {
 		assertThat(tierList.getCompositions()).isEmpty();
 	}
 
-	private static void fillRow(UnitForm row, Long championId, boolean carry, int stars, Long... itemIds) {
+	/** A unit on the back line; the unit in column 0 is the picture of the composition. */
+	private static UnitForm row(Long championId, boolean carry, int stars, int column, Long... itemIds) {
+		UnitForm row = new UnitForm();
 		row.setChampionId(championId);
 		row.setCarry(carry);
 		row.setStarLevel(stars);
+		row.setBoardRow(3);
+		row.setBoardColumn(column);
+		row.setCover(column == 0);
 		row.setItemIds(new ArrayList<>(Arrays.asList(itemIds)));
+		return row;
 	}
 
 	private static <T> T withId(T entity, long id) {

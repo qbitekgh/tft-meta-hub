@@ -142,7 +142,7 @@ class TierListTest {
 	@Test
 	void shouldRejectComposition_whenStarLevelIsOutOfRange() {
 		CompositionContent content = composition("Comp", Tier.S, 1,
-				List.of(new CompositionContent.UnitContent(champion("Xayah", 1), true, 4, List.of())));
+				List.of(new CompositionContent.UnitContent(champion("Xayah", 1), true, 4, List.of(), null, false)));
 
 		assertThatThrownBy(() -> draft().addComposition(content, LATER))
 				.isInstanceOf(TierListRuleException.class)

@@ -58,6 +58,7 @@ class ExplorerControllerTest {
 				new Stats(4, 1.25, 1.0, 0.75), 1.0, List.of(UnitFilter.of(AHRI)));
 		given(explorerService.explore(any())).willReturn(new ExplorerPage(state, List.of("18.7"),
 				ExplorerService.summary(placements, 40),
+				5,
 				List.of(new ActiveFilter(new TraitFilter(BRAWLER, 4), "Brawler 4+")),
 				List.of(ahri),
 				new FilterOptions(catalog().championsByName(), catalog().boardItems(), catalog().traitsByName())));
@@ -77,7 +78,7 @@ class ExplorerControllerTest {
 	@Test
 	void shouldRedirectToLinkWithNewFilter_whenAddFilterFormIsSent() throws Exception {
 		given(explorerService.resolveState(any())).willReturn(ExplorerState.from(
-				new ExplorerRequest("18.7", null, null, List.of("trait:DA_18_Brawler:4"), null, null, null, null, null, null),
+				new ExplorerRequest("18.7", null, null, List.of("trait:DA_18_Brawler:4"), null, null, null, null, null),
 				List.of("18.7")));
 
 		mockMvc.perform(get("/explorer/add-filter")

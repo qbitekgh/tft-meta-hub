@@ -16,9 +16,9 @@ public record CompositionFormOptions(long tierListId,
 									 List<ChampionOption> champions,
 									 Map<ItemCategory, List<ItemOption>> itemsByCategory) {
 
-	public record ChampionOption(long id, String name, int cost) {
+	public record ChampionOption(long id, String name, int cost, String iconUrl) {
 	}
 
-	public record ItemOption(long id, String name) {
+	public record ItemOption(long id, String name, String iconUrl) {
 	}
 }

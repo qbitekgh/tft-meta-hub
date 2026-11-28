@@ -24,11 +24,11 @@ class ExplorerLinksTest {
 	@Test
 	void shouldWriteEveryChangedValue_whenUrlIsBuilt() {
 		ExplorerRequest request = new ExplorerRequest("18.7", "EUNE", 3, List.of("trait:DA_18_Brawler:4"), "ITEMS",
-				AHRI, true, 4, "WIN", 20);
+				AHRI, true, 4, "WIN");
 		ExplorerState state = ExplorerState.from(request, List.of("18.7"));
 
 		assertThat(links.url(state)).isEqualTo("/explorer?patch=18.7&server=EUNE&days=3&f=trait:DA_18_Brawler:4"
-				+ "&tab=ITEMS&holder=TFT18_Ahri&split=true&cost=4&sort=WIN&minGames=20");
+				+ "&tab=ITEMS&holder=TFT18_Ahri&split=true&cost=4&sort=WIN");
 	}
 
 	@Test

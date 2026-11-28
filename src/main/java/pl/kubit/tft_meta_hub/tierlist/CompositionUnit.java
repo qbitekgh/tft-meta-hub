@@ -1,5 +1,6 @@
 package pl.kubit.tft_meta_hub.tierlist;
 
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -41,12 +42,19 @@ public class CompositionUnit {
 	@JoinColumn(name = "champion_id")
 	private Champion champion;
 
-	/** Position of the unit in the composition (0 = first). */
+	/** Order of the unit in the composition summary (0 = first). */
 	private int slot;
 
 	private boolean carry;
 
 	private int starLevel;
+
+	/** The hex the unit stands on; unique inside a composition. */
+	@Embedded
+	private BoardPosition position;
+
+	/** The unit whose portrait is the big picture of the composition card. */
+	private boolean cover;
 
 	/** The same item may appear twice (e.g. two Guinsoo's Rageblades), so this is an ordered list, not a set. */
 	@ManyToMany
@@ -63,12 +71,14 @@ public class CompositionUnit {
 		unit.champion = content.champion();
 		unit.carry = content.carry();
 		unit.starLevel = content.starLevel();
+		unit.position = content.position();
+		unit.cover = content.cover();
 		unit.items.addAll(content.items());
 		return unit;
 	}
 
 	UnitContent toContent() {
-		return new UnitContent(champion, carry, starLevel, List.copyOf(items));
+		return new UnitContent(champion, carry, starLevel, List.copyOf(items), position, cover);
 	}
 
 	public List<Item> getItems() {

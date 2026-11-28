@@ -56,53 +56,76 @@
             </div>
         </section>
 
-        <section class="card">
-            <h2>Final board</h2>
-            <p class="muted">Pick 1 to 10 champions. Rows without a champion are ignored.</p>
-            <div class="table-scroll">
-                <table class="table unit-table">
-                    <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>Champion</th>
-                        <th>Stars</th>
-                        <th>Carry</th>
-                        <th>Item 1</th>
-                        <th>Item 2</th>
-                        <th>Item 3</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    <tr th:each="unit, row : *{units}">
-                        <td th:text="${row.count}">1</td>
-                        <td>
-                            <select th:field="*{units[__${row.index}__].championId}" th:attr="aria-label=|Champion ${row.count}|">
-                                <option value="">&mdash;</option>
-                                <option th:each="champion : ${options.champions}" th:value="${champion.id}"
-                                        th:text="|${champion.name} (${champion.cost})|">Ahri (3)</option>
-                            </select>
-                        </td>
-                        <td>
-                            <select th:field="*{units[__${row.index}__].starLevel}" th:attr="aria-label=|Stars ${row.count}|">
-                                <option th:each="stars : ${#numbers.sequence(1, 3)}" th:value="${stars}" th:text="${stars} + '★'">2★</option>
-                            </select>
-                        </td>
-                        <td class="unit-table__carry">
-                            <input type="checkbox" th:field="*{units[__${row.index}__].carry}" th:attr="aria-label=|Carry ${row.count}|">
-                        </td>
-                        <td th:each="slot : ${#numbers.sequence(0, 2)}">
-                            <select th:field="*{units[__${row.index}__].itemIds[__${slot}__]}" th:attr="aria-label=|Item ${slot + 1} of unit ${row.count}|">
-                                <option value="">&mdash;</option>
-                                <optgroup th:each="category : ${options.itemsByCategory}" th:label="${category.key}">
-                                    <option th:each="item : ${category.value}" th:value="${item.id}" th:text="${item.name}">Item</option>
-                                </optgroup>
-                            </select>
-                        </td>
-                    </tr>
-                    </tbody>
-                </table>
+        <!--/*
+            Board editor. composition-editor.js keeps the units in memory and writes them into the hidden
+            units[i].* fields below, so saving is an ordinary form POST and the server checks every rule again.
+            The units the form starts with are listed in #initial-units (after a failed save: what was sent).
+        */-->
+        <section class="card composition-editor" data-composition-editor>
+            <div class="card__header">
+                <h2>Final board</h2>
+                <span class="muted" data-unit-count>0 / 10 units</span>
             </div>
-            <p th:if="${#fields.hasErrors('units*')}" class="field-error">Check the star levels of the units.</p>
+            <noscript><p class="alert alert--error">The board editor needs JavaScript.</p></noscript>
+            <p class="muted">
+                Drag champions onto the board and items onto champions (or click a champion to place it and click an
+                item to give it to the selected unit). Drag a unit to another hex to move it, or out of the board to remove it.
+            </p>
+            <p class="alert alert--error" data-editor-message role="alert" hidden></p>
+
+            <ul class="build-summary" data-build-summary aria-label="Units of the composition"></ul>
+
+            <div th:replace="~{fragments/board :: editableBoard}"></div>
+
+            <div class="palette">
+                <div class="palette__tabs" role="tablist">
+                    <button type="button" class="palette__tab is-active" role="tab" data-palette-tab="champions"
+                            aria-selected="true">Champions</button>
+                    <button type="button" class="palette__tab" role="tab" data-palette-tab="items"
+                            aria-selected="false">Items</button>
+                    <input type="search" class="palette__search" placeholder="Search" aria-label="Search champions and items"
+                           data-palette-search>
+                </div>
+
+                <div class="palette__panel" data-palette-panel="champions" role="tabpanel">
+                    <!-- sorted by cost, then by name (TierListService) -->
+                    <button type="button" th:each="champion : ${options.champions}"
+                            th:class="|palette__tile stat-icon--cost-${champion.cost}|" draggable="true"
+                            th:attr="data-champion-id=${champion.id},data-name=${champion.name},data-cost=${champion.cost},data-icon=${champion.iconUrl}"
+                            th:title="|${champion.name} (${champion.cost})|">
+                        <span class="palette__icon">
+                            <span class="palette__fallback" th:text="${#strings.substring(champion.name, 0, 1)}">A</span>
+                            <img th:if="${champion.iconUrl}" th:src="${champion.iconUrl}" alt="" loading="lazy"
+                                 draggable="false" onerror="this.remove()">
+                        </span>
+                        <span class="palette__name" th:text="${champion.name}">Ahri</span>
+                    </button>
+                </div>
+
+                <div class="palette__panel" data-palette-panel="items" role="tabpanel" hidden>
+                    <div th:each="category : ${options.itemsByCategory}" class="palette__group">
+                        <h3 th:text="${#strings.capitalize(#strings.toLowerCase(category.key))}">Completed</h3>
+                        <button type="button" th:each="item : ${category.value}" class="palette__tile palette__tile--item"
+                                draggable="true"
+                                th:attr="data-item-id=${item.id},data-name=${item.name},data-icon=${item.iconUrl}"
+                                th:title="${item.name}">
+                            <span class="palette__icon">
+                                <span class="palette__fallback" th:text="${#strings.substring(item.name, 0, 1)}">I</span>
+                                <img th:if="${item.iconUrl}" th:src="${item.iconUrl}" alt="" loading="lazy"
+                                     draggable="false" onerror="this.remove()">
+                            </span>
+                            <span class="palette__name" th:text="${item.name}">Guinsoo's Rageblade</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <ul hidden data-initial-units>
+                <li th:each="unit : *{selectedUnits()}"
+                    th:attr="data-champion-id=${unit.championId},data-row=${unit.boardRow},data-column=${unit.boardColumn},data-stars=${unit.starLevel},data-carry=${unit.carry},data-cover=${unit.cover},data-items=${#strings.listJoin(unit.selectedItemIds(), ',')}"></li>
+            </ul>
+            <div data-unit-fields></div>
+            <p th:if="${#fields.hasErrors('units*')}" class="field-error">Check the star levels and positions of the units.</p>
         </section>
 
         <div class="actions">
@@ -113,5 +136,6 @@
 </main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
+<script th:src="@{/js/composition-editor.js}" defer></script>
 </body>
 </html>

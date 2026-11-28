@@ -26,22 +26,25 @@ final class ExplorerRows {
 	}
 
 	/**
-	 * @param selectedGames number of boards that pass the filters; the frequency of a row is a share of it
+	 * @param baseGames boards every row is compared with: all boards that pass the filters, or only those with the
+	 *                  item holder on the Items and Builds tabs. The frequency of a row is a share of it, and rows
+	 *                  with too few games compared with it are left out ({@link SampleSize}).
 	 */
-	static List<ExplorerRow> build(ExplorerState state, List<StatsRow> rows, GameDataCatalog catalog, long selectedGames) {
+	static List<ExplorerRow> build(ExplorerState state, List<StatsRow> rows, GameDataCatalog catalog, long baseGames) {
 		Comparator<ExplorerRow> order = Comparator.comparing(ExplorerRow::stats, state.sort().comparator())
 				.thenComparing(ExplorerRow::name);
+		long minimumGames = SampleSize.minimumGames(baseGames);
 		return rows.stream()
-				.filter(row -> row.stats().games() >= state.minGames())
-				.map(row -> toRow(state, row, catalog, selectedGames))
+				.filter(row -> row.stats().games() >= minimumGames)
+				.map(row -> toRow(state, row, catalog, baseGames))
 				.flatMap(Optional::stream)
 				.sorted(order)
 				.toList();
 	}
 
 	private static Optional<ExplorerRow> toRow(ExplorerState state, StatsRow row, GameDataCatalog catalog,
-											   long selectedGames) {
-		double frequency = selectedGames == 0 ? 0 : (double) row.stats().games() / selectedGames;
+											   long baseGames) {
+		double frequency = baseGames == 0 ? 0 : (double) row.stats().games() / baseGames;
 		return switch (state.tab()) {
 			case UNITS -> catalog.champion(row.key())
 					.filter(champion -> state.cost() == null || champion.cost() == state.cost())

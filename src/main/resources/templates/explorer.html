@@ -187,11 +187,8 @@
 
         <section class="card explorer-table">
             <form th:action="@{/explorer}" method="get" class="form form--inline table-controls">
-                <input th:each="hidden : ${links.paramsExcept(state, {'minGames', 'split', 'cost', 'holder'})}"
+                <input th:each="hidden : ${links.paramsExcept(state, {'split', 'cost', 'holder'})}"
                        type="hidden" th:name="${hidden.name}" th:value="${hidden.value}">
-                <label>Min games
-                    <input type="number" name="minGames" min="0" th:value="${state.minGames}" class="input--short">
-                </label>
                 <th:block th:if="${state.tab.name() == 'UNITS'}">
                     <label>Cost
                         <select name="cost" data-autosubmit>
@@ -215,6 +212,8 @@
                     </label>
                 </th:block>
                 <button type="submit" class="button button--secondary">Apply</button>
+                <span class="muted table-controls__note"
+                      th:text="|Rows with fewer than ${page.minimumGames} games are hidden.|">Rows with fewer than 34 games are hidden.</span>
                 <label class="table-controls__search">Search
                     <input type="search" data-table-search placeholder="Name" aria-label="Search the table">
                 </label>

@@ -2,6 +2,7 @@ package pl.kubit.tft_meta_hub.explorer;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import pl.kubit.tft_meta_hub.explorer.ExplorerFilter.UnitFilter;
 import pl.kubit.tft_meta_hub.explorer.ExplorerPage.ActiveFilter;
 import pl.kubit.tft_meta_hub.explorer.ExplorerPage.FilterOptions;
 import pl.kubit.tft_meta_hub.explorer.ExplorerPage.PlacementBar;
@@ -15,6 +16,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.IntStream;
 
 /**
@@ -63,14 +65,37 @@ public class ExplorerService {
 			case TRAITS -> queryRepository.traitStats(selection);
 		};
 
+		long baseGames = baseFilter(state)
+				.map(filter -> queryRepository.placements(selection.withFilter(filter)).games())
+				.orElse(placements.games());
+
 		return new ExplorerPage(state,
 				patchNames,
 				summary(placements, allGames),
+				SampleSize.minimumGames(baseGames),
 				state.filters().stream()
 						.map(filter -> new ActiveFilter(filter, FilterLabels.label(filter, catalog)))
 						.toList(),
-				ExplorerRows.build(state, stats, catalog, placements.games()),
+				ExplorerRows.build(state, stats, catalog, baseGames),
 				new FilterOptions(catalog.championsByName(), catalog.boardItems(), catalog.traitsByName()));
+	}
+
+	/**
+	 * Which boards the rows of a tab are compared with (for the minimum number of games and the frequency).
+	 * Items of a holder are compared with the boards that have the holder; a build with the boards where the holder
+	 * has a complete build (3 items), because every single three-item combination is much rarer than the unit.
+	 * Other tabs compare with all selected boards (empty result).
+	 */
+	static Optional<UnitFilter> baseFilter(ExplorerState state) {
+		if (state.holder() == null) {
+			return Optional.empty();
+		}
+		return switch (state.tab()) {
+			case ITEMS -> Optional.of(UnitFilter.of(state.holder()));
+			case BUILDS -> Optional.of(new UnitFilter(state.holder(), 1, ExplorerFilter.MAX_STARS,
+					ExplorerFilter.MAX_ITEMS, ExplorerFilter.MAX_ITEMS));
+			case UNITS, TRAITS -> Optional.empty();
+		};
 	}
 
 	private static List<String> patchNames(List<GamePatchView> patches) {

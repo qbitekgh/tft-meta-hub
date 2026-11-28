@@ -18,15 +18,17 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Input for adding or editing a composition. The form always has {@value #ROWS} unit rows; rows without
- * a selected champion are ignored. Like {@link TierListForm}, it is a plain bean usable outside of Thymeleaf.
+ * Input for adding or editing a composition. The board editor on the page sends one {@code units[i]} entry per
+ * unit placed on the board, so the list holds only real units. Rules that need the whole composition (1–10 units,
+ * one unit per hex, exactly one picture) are checked by the domain model. Like {@link TierListForm}, it is a plain
+ * bean usable outside of Thymeleaf.
  */
 @Getter
 @Setter
 @NoArgsConstructor
 public class CompositionForm {
 
-	public static final int ROWS = Composition.MAX_UNITS;
+	public static final int MAX_UNITS = Composition.MAX_UNITS;
 	public static final int ITEM_SLOTS = Composition.MAX_ITEMS_PER_UNIT;
 
 	@NotBlank
@@ -55,7 +57,6 @@ public class CompositionForm {
 	public static CompositionForm empty() {
 		CompositionForm form = new CompositionForm();
 		form.position = 1;
-		form.fillEmptyRows();
 		return form;
 	}
 
@@ -68,19 +69,10 @@ public class CompositionForm {
 		form.difficulty = composition.difficulty();
 		form.tips = composition.tips();
 		composition.units().forEach(unit -> form.units.add(UnitForm.from(unit)));
-		form.fillEmptyRows();
 		return form;
 	}
 
-	/** Pads the form to {@value #ROWS} rows with {@value #ITEM_SLOTS} item slots each, so the page can render all fields. */
-	public void fillEmptyRows() {
-		while (units.size() < ROWS) {
-			units.add(new UnitForm());
-		}
-		units.forEach(UnitForm::fillEmptyItemSlots);
-	}
-
-	/** Rows where a champion was selected. */
+	/** Entries where a champion was chosen (the editor never sends others, but a hand-made request might). */
 	public List<UnitForm> selectedUnits() {
 		return units.stream()
 				.filter(unit -> unit.getChampionId() != null)
@@ -96,10 +88,21 @@ public class CompositionForm {
 
 		private boolean carry;
 
+		/** The unit whose portrait is the picture of the composition card. */
+		private boolean cover;
+
 		@NotNull
 		@Min(1)
 		@Max(3)
 		private Integer starLevel = 2;
+
+		@Min(0)
+		@Max(BoardPosition.ROWS - 1)
+		private Integer boardRow;
+
+		@Min(0)
+		@Max(BoardPosition.COLUMNS - 1)
+		private Integer boardColumn;
 
 		private List<Long> itemIds = new ArrayList<>();
 
@@ -107,18 +110,15 @@ public class CompositionForm {
 			UnitForm form = new UnitForm();
 			form.championId = unit.championId();
 			form.carry = unit.carry();
+			form.cover = unit.cover();
 			form.starLevel = unit.starLevel();
+			form.boardRow = unit.row();
+			form.boardColumn = unit.column();
 			form.itemIds = new ArrayList<>(unit.items().stream().map(ItemView::id).toList());
 			return form;
 		}
 
-		void fillEmptyItemSlots() {
-			while (itemIds.size() < ITEM_SLOTS) {
-				itemIds.add(null);
-			}
-		}
-
-		/** Item slots where an item was selected. */
+		/** Item slots where an item was chosen. */
 		public List<Long> selectedItemIds() {
 			return itemIds.stream()
 					.filter(Objects::nonNull)

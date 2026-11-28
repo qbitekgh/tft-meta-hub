@@ -90,10 +90,6 @@ class CompositionAdminController {
 	}
 
 	private String showForm(Model model, long tierListId, Long compositionId) {
-		CompositionForm form = (CompositionForm) model.getAttribute("compositionForm");
-		if (form != null) {
-			form.fillEmptyRows();
-		}
 		model.addAttribute("options", tierListService.getCompositionFormOptions(tierListId));
 		model.addAttribute("compositionId", compositionId);
 		model.addAttribute("tiers", Tier.values());

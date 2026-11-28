@@ -90,8 +90,11 @@ class TierListServiceIntegrationTest {
 		flushAndClear();
 		long compositionId = service.getDetails(tierListId).compositions().getFirst().id();
 
+		// Ornn moves to the hex Xayah stood on: Hibernate inserts the new unit before it deletes the old one
 		service.updateComposition(tierListId, compositionId, form("Final comp", Tier.A, row(ornn.getId(), true, 3, emblem.getId())));
 		flushAndClear();
+		// the "one unit per hex" constraint is deferred to commit; checking it now must pass
+		entityManager.createNativeQuery("SET CONSTRAINTS ALL IMMEDIATE").executeUpdate();
 
 		CompositionView updated = service.getDetails(tierListId).compositions().getFirst();
 		assertThat(updated.name()).isEqualTo("Final comp");
@@ -174,14 +177,32 @@ class TierListServiceIntegrationTest {
 		assertThat(countRows("composition_unit_item")).isZero();
 	}
 
+	@Test
+	void shouldRejectTwoUnitsOnOneHex_whenDatabaseChecksBoardConstraint() {
+		long tierListId = service.createDraft(new TierListForm("Patch 18.1", "18.1", 18));
+		service.addComposition(tierListId, form("Comp", Tier.S, row(xayah.getId(), false, 2), row(ornn.getId(), false, 2)));
+		flushAndClear();
+
+		// bypasses the domain model on purpose: the database is the last line of defence
+		entityManager.createNativeQuery("UPDATE composition_unit SET board_column = 0").executeUpdate();
+
+		assertThatThrownBy(() -> entityManager.createNativeQuery("SET CONSTRAINTS ALL IMMEDIATE").executeUpdate())
+				.rootCause()
+				.hasMessageContaining("uq_composition_unit_board_position");
+	}
+
 	private static CompositionForm form(String name, Tier tier, UnitForm... rows) {
 		CompositionForm form = CompositionForm.empty();
 		form.setName(name);
 		form.setTier(tier);
 		form.setPlayStyle(PlayStyle.FLEX);
 		form.setDifficulty(Difficulty.MEDIUM);
+		// the units stand next to each other on the back line; the first one is the picture of the composition
 		for (int i = 0; i < rows.length; i++) {
-			form.getUnits().set(i, rows[i]);
+			rows[i].setBoardRow(3);
+			rows[i].setBoardColumn(i);
+			rows[i].setCover(i == 0);
+			form.getUnits().add(rows[i]);
 		}
 		return form;
 	}
